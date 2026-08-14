@@ -1,0 +1,564 @@
+@import 'tailwindcss';
+
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';
+@import '@fontsource-variable/outfit';
+
+/**
+ * MastomMind, direction artistique.
+ *
+ * Le jeu vit dans un hub où le voisin immédiat est un tapis de belote et un
+ * plateau de bois verni. Il devait donc trancher, et il tranche par la matière :
+ * ici rien n'est en bois, tout est en verre, en nuit et en lumière. On est
+ * devant un **tableau de bord de décryptage** — des panneaux translucides posés
+ * sur un fond de grille, des chiffres monospacés, des filets de néon qui
+ * marquent ce qui est vivant.
+ *
+ * Deux règles tiennent tout l'écran :
+ *  - le fond ne contient **aucune** couleur saturée ; les seules taches vives
+ *    sont les pions, et elles doivent claquer ;
+ *  - une couleur n'est jamais seule à porter une information. Chaque pion a une
+ *    forme et un nom (voir `components/ColourChip.tsx`), et chaque état a un
+ *    mot écrit.
+ *
+ * La table des teintes est dupliquée ici et dans `anim/tokens.ts` : le CSS ne
+ * peut pas lire le TypeScript, et l'inverse coûterait un calcul de style à
+ * chaque rendu. Les deux fichiers sont voisins et se modifient ensemble.
+ */
+
+@theme {
+  --font-sans: 'Outfit Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* La nuit, du plus profond au plus éclairé. Bleu-noir, jamais gris neutre. */
+  --color-night-950: #04060e;
+  --color-night-900: #070b18;
+  --color-night-800: #0c1122;
+  --color-night-700: #131a30;
+  --color-night-600: #1c2542;
+  --color-night-500: #2a3557;
+
+  --color-neon-500: #22e2f5;
+  --color-neon-600: #12b4c8;
+  --color-signal-500: #ff45a8;
+}
+
+:root {
+  color-scheme: dark;
+
+  --ink-hi: #eaf1ff;
+  --ink-mid: #a3b2d6;
+  --ink-lo: #6a7aa3;
+
+  /** Le néon directeur : ce qui attend une action, ce qui vient de changer. */
+  --neon: #22e2f5;
+  --neon-soft: rgb(34 226 245 / 0.16);
+  --neon-line: rgb(34 226 245 / 0.42);
+
+  /** Le contre-néon : l'adversaire, l'alerte, la seconde piste. */
+  --signal: #ff45a8;
+  --signal-soft: rgb(255 69 168 / 0.16);
+
+  --good: #3ef09a;
+  --danger: #ff5d5d;
+  --warn: #ffc23d;
+
+  --line-soft: rgb(160 190 255 / 0.12);
+  --line-firm: rgb(160 190 255 / 0.24);
+
+  /* Lumière froide et rasante : les panneaux flottent, ils ne reposent pas. */
+  --lift-1: 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 8px rgb(0 0 0 / 0.5);
+  --lift-2: 0 1px 0 rgb(255 255 255 / 0.05), 0 14px 30px -14px rgb(0 0 0 / 0.85);
+  --lift-3: 0 1px 0 rgb(255 255 255 / 0.06), 0 34px 70px -30px rgb(0 0 0 / 0.95);
+  --carve: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(160 190 255 / 0.1);
+}
+
+* {
+  min-width: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink-hi);
+  background: var(--color-night-950);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--neon);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--neon-soft);
+}
+
+/**
+ * Chiffres tabulaires.
+ *
+ * Un compteur d'essais, un score, un décompte : rien de tout cela n'a le droit
+ * de décaler ce qui l'entoure en passant de 9 à 10.
+ */
+.tnum {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/** Micro-étiquette de tableau de bord : petite, espacée, en capitales. */
+.hud {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-lo);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Le fond : une console, la nuit ----------------------------------- */
+
+/**
+ * Grille de décryptage.
+ *
+ * Deux trames superposées — fine et large — plus deux halos froids. Tout est en
+ * dégradés : rien à charger, net à toutes les densités d'écran.
+ */
+.mm-deck {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(90% 60% at 12% 0%, rgb(34 226 245 / 0.11) 0%, transparent 62%),
+    radial-gradient(80% 60% at 92% 12%, rgb(255 69 168 / 0.09) 0%, transparent 58%),
+    linear-gradient(180deg, var(--color-night-900) 0%, var(--color-night-950) 100%);
+}
+
+.mm-deck::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    linear-gradient(rgb(160 190 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(160 190 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(rgb(160 190 255 / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(160 190 255 / 0.09) 1px, transparent 1px);
+  background-size:
+    28px 28px,
+    28px 28px,
+    140px 140px,
+    140px 140px;
+  mask-image: radial-gradient(120% 100% at 50% 0%, #000 10%, transparent 78%);
+}
+
+/**
+ * Le balayage : une ligne de lumière qui descend lentement.
+ *
+ * C'est le seul mouvement permanent de l'écran. Il dit « la console est
+ * allumée » sans jamais attirer le regard vers un endroit précis.
+ */
+.mm-deck::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 40vh;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(34 226 245 / 0.055), transparent);
+  animation: mm-scan 11s linear infinite;
+}
+
+/* --- Verre ------------------------------------------------------------ */
+
+/** Panneau translucide. Le filet clair en haut est l'arête de la plaque. */
+.mm-glass {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgb(160 190 255 / 0.075) 0%, rgb(160 190 255 / 0.02) 44%, rgb(0 0 0 / 0.18) 100%),
+    rgb(12 17 34 / 0.78);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--lift-3);
+  backdrop-filter: blur(14px);
+}
+
+.mm-glass::before {
+  content: '';
+  position: absolute;
+  inset-inline: 12%;
+  top: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--neon-line), transparent);
+}
+
+/** Renfoncement : champ de saisie, rainure, casier. */
+.mm-inset {
+  background: rgb(3 5 12 / 0.55);
+  box-shadow: var(--carve);
+  border-radius: 0.75rem;
+}
+
+/* --- Boutons ---------------------------------------------------------- */
+
+/**
+ * Bouton principal : une plaque de néon.
+ *
+ * Le fond reste sombre — on n'inverse pas la page pour un bouton — et c'est le
+ * contour lumineux qui porte l'appel. Il s'enfonce à la pression.
+ */
+.mm-neon {
+  position: relative;
+  overflow: hidden;
+  font-weight: 700;
+  color: #041318;
+  background: linear-gradient(180deg, #6ff3ff 0%, var(--neon) 46%, #0f9db0 100%);
+  border: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 0 rgb(0 0 0 / 0.22),
+    0 0 24px -6px rgb(34 226 245 / 0.75),
+    0 10px 22px -12px rgb(0 0 0 / 0.9);
+  transition:
+    transform 120ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    filter 120ms ease,
+    box-shadow 160ms ease;
+}
+
+.mm-neon:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 0 34px -4px rgb(34 226 245 / 0.9),
+    0 14px 26px -14px rgb(0 0 0 / 0.9);
+}
+
+.mm-neon:active:not(:disabled) {
+  transform: translateY(2px);
+  filter: brightness(0.94);
+}
+
+.mm-neon:disabled {
+  cursor: not-allowed;
+  color: var(--ink-lo);
+  background: rgb(28 37 66 / 0.7);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+/** Bouton secondaire : du verre, un filet, rien de plus. */
+.mm-ghost {
+  font-weight: 600;
+  color: var(--ink-mid);
+  background: rgb(160 190 255 / 0.05);
+  border: 1px solid var(--line-soft);
+  border-radius: 0.75rem;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.mm-ghost:hover:not(:disabled) {
+  color: var(--ink-hi);
+  background: rgb(160 190 255 / 0.11);
+  border-color: var(--line-firm);
+}
+
+.mm-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/** Retour au hub : présent, jamais concurrent. */
+.mm-hub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-mid);
+  background: rgb(3 5 12 / 0.5);
+  border: 1px solid var(--line-soft);
+  text-decoration: none;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.mm-hub:hover {
+  color: var(--neon);
+  border-color: var(--neon-line);
+}
+
+.mm-hub-arrow {
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.mm-hub:hover .mm-hub-arrow {
+  transform: translateX(-3px);
+}
+
+/* --- Sélecteur segmenté ---------------------------------------------- */
+
+.mm-seg {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.85rem;
+  background: rgb(3 5 12 / 0.5);
+  box-shadow: var(--carve);
+}
+
+.mm-seg-item {
+  position: relative;
+  flex: 1 1 0;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-lo);
+  transition: color 140ms ease;
+}
+
+.mm-seg-item:hover:not(:disabled) {
+  color: var(--ink-hi);
+}
+
+.mm-seg-item[aria-checked='true'] {
+  color: #041318;
+}
+
+.mm-seg-item:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* --- Pions ------------------------------------------------------------ */
+
+.mm-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mm-chip {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.mm-chip-button {
+  cursor: pointer;
+  border-radius: 0.85rem;
+  padding: 0.2rem;
+  transition:
+    transform 130ms cubic-bezier(0.2, 0.9, 0.3, 1.25),
+    background 140ms ease;
+}
+
+.mm-chip-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: rgb(160 190 255 / 0.07);
+}
+
+.mm-chip-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.96);
+}
+
+.mm-chip-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/** Le logement : un puits de verre creusé dans la console. */
+.mm-socket {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  flex: none;
+}
+
+.mm-shape {
+  filter: drop-shadow(0 0 4px rgb(0 0 0 / 0.55));
+}
+
+/** Le point d'interrogation d'un code scellé : mono, pâle, immobile. */
+.mm-sealed {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.8em;
+  color: var(--ink-lo);
+}
+
+.mm-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.mm-chip-name {
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-lo);
+  white-space: nowrap;
+}
+
+.mm-chip-key {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 0.95rem;
+  padding: 0 0.15rem;
+  border-radius: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+  text-align: center;
+  color: var(--ink-mid);
+  background: rgb(3 5 12 / 0.9);
+  border: 1px solid var(--line-soft);
+}
+
+/* --- Mouvement -------------------------------------------------------- */
+
+@keyframes mm-scan {
+  from {
+    transform: translateY(-45vh);
+  }
+  to {
+    transform: translateY(145vh);
+  }
+}
+
+@keyframes mm-pop {
+  0% {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+  62% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mm-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/** Respiration d'un élément qui attend un geste. */
+@keyframes mm-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(34 226 245 / 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgb(34 226 245 / 0);
+  }
+}
+
+/** Curseur de saisie de code : le trait qui clignote au bout de la ligne. */
+@keyframes mm-blink {
+  0%,
+  48% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
+.anim-pop {
+  animation: mm-pop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.anim-rise {
+  animation: mm-rise 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.anim-pulse {
+  animation: mm-pulse 2s ease-out infinite;
+}
+
+.anim-blink {
+  animation: mm-blink 1.1s steps(1, end) infinite;
+}
+
+/**
+ * Moins de mouvement, à la demande du système.
+ *
+ * On coupe les boucles décoratives — balayage, respiration, clignotement — et
+ * on écrase les transitions. Les révélations de propositions, elles, restent :
+ * c'est la file qui les raccourcit (`REDUCED_TEMPO`), car une grille qui se
+ * remplit d'un coup serait moins lisible, pas plus confortable.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .mm-deck::after,
+  .anim-pulse,
+  .anim-blink {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

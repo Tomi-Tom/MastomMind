@@ -1,0 +1,104 @@
+/**
+ * Le marquage d'une proposition. La pièce la plus délicate de l'écran.
+ *
+ * Les pastilles sont **groupées à part et triées** — bien placés d'abord, mal
+ * placés ensuite, logements muets à la fin (R32, R34, D22) — et ne sont
+ * **jamais** alignées sur les colonnes de la proposition (R33). Le moteur ne
+ * rend que deux nombres (R30, H3) : un joueur qui croirait lire une position se
+ * tromperait, et l'écran en serait la seule cause.
+ *
+ * Elles se distinguent sans la couleur, ce qui est non négociable dans un jeu
+ * où l'on regarde déjà six teintes :
+ *  - **bien placé** : pastille pleine, cerclée de lumière ;
+ *  - **mal placé** : anneau creux, centre vide ;
+ *  - **muet** : point minuscule et éteint.
+ *
+ * Le bloc est en outre séparé de la proposition par une rainure verticale : ce
+ * qui est à gauche est ordonné, ce qui est à droite ne l'est pas.
+ */
+
+import { motion } from 'motion/react';
+
+import type { Mark } from '@mastommind/engine';
+
+import { SPRING } from '../anim/tokens.js';
+import { markSentence, pegsOf, type PegKind } from '../lib/duel.js';
+
+export interface MarksProps {
+  mark: Mark;
+  /** Nombre de logements dessinés : la ligne fait toujours cette largeur. */
+  colonnes: number;
+  size?: 'sm' | 'md';
+  /** Rejoue l'allumage des pastilles. Piloté par `beat.id`, jamais par le rendu. */
+  animate?: boolean;
+  /** Retard avant le premier allumage, en millisecondes : le suspense du verdict. */
+  delayMs?: number;
+}
+
+/** Diamètre d'une pastille selon sa nature, en pixels. */
+const PEG_PX: Record<'sm' | 'md', { peg: number; mute: number }> = {
+  sm: { peg: 9, mute: 5 },
+  md: { peg: 12, mute: 6 },
+};
+
+/** Écart entre deux pastilles qui s'allument : elles se comptent une à une. */
+const PEG_STEP_MS = 55;
+
+function pegStyle(kind: PegKind, size: 'sm' | 'md') {
+  const { peg, mute } = PEG_PX[size];
+  if (kind === 'exact') {
+    return {
+      width: peg,
+      height: peg,
+      background: 'radial-gradient(circle at 32% 28%, #ffffff, var(--good) 62%)',
+      boxShadow: '0 0 8px -1px var(--good), inset 0 0 0 1px rgb(255 255 255 / 0.6)',
+    };
+  }
+  if (kind === 'colour') {
+    return {
+      width: peg,
+      height: peg,
+      // Creuse : c'est le vide au centre qui la distingue, pas sa teinte.
+      background: 'rgb(3 5 12 / 0.85)',
+      boxShadow: 'inset 0 0 0 2px var(--warn), 0 0 7px -2px var(--warn)',
+    };
+  }
+  return {
+    width: mute,
+    height: mute,
+    background: 'rgb(160 190 255 / 0.16)',
+    boxShadow: 'inset 0 0 0 1px rgb(160 190 255 / 0.12)',
+  };
+}
+
+export function Marks({ mark, colonnes, size = 'sm', animate = false, delayMs = 0 }: MarksProps) {
+  const pegs = pegsOf(mark, colonnes);
+  const sentence = markSentence(mark, colonnes);
+  // Deux rangées, remplies de haut en bas puis de gauche à droite : la largeur
+  // du bloc ne dépend que des colonnes, jamais du marquage. Une ligne à un seul
+  // indice occupe donc la même place qu'une ligne pleine, et la grille ne
+  // tremble pas d'une proposition à l'autre.
+  const columns = Math.ceil(Math.max(1, colonnes) / 2);
+  const width = columns * (PEG_PX[size].peg + 4);
+
+  return (
+    <span
+      className="grid grid-flow-col grid-rows-2 place-items-center gap-1"
+      style={{ width }}
+      role="img"
+      aria-label={sentence}
+      title={sentence}
+    >
+      {pegs.map((kind, index) => (
+        <motion.span
+          key={index}
+          className="block rounded-full"
+          style={pegStyle(kind, size)}
+          initial={animate ? { scale: 0, opacity: 0 } : false}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ ...SPRING.mark, delay: (delayMs + index * PEG_STEP_MS) / 1000 }}
+        />
+      ))}
+    </span>
+  );
+}
