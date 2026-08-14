@@ -12,7 +12,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "
     "@fontsource-variable/outfit": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@mastommind/engine": "*",
