@@ -18,9 +18,12 @@ import {
   COMPOSE_TIMEOUT_MS,
   DISCONNECT_GRACE_MS,
   GUESS_TIMEOUT_MS,
+  PERSIST_DEBOUNCE_MS,
   READY_TIMEOUT_MS,
   RoomError,
   RoomManager,
+  SNAPSHOT_VERSION,
+  type RoomsSnapshot,
 } from './rooms.js';
 
 // Le robot réfléchit pour le confort des joueurs ; en test, ce confort est du
@@ -564,5 +567,173 @@ describe('garde-fous de ressources', () => {
     expect(() => manager.createRoom('s0', 42, {})).toThrow(RoomError);
     expect(() => manager.createRoom('s0', '   ', {})).toThrow(/pseudo/);
     expect(() => manager.guess('inconnu', [0, 1, 2, 3])).toThrow(/aucune table/);
+  });
+});
+
+/**
+ * La persistance.
+ *
+ * Un audit l'a relevé : MastomMind perdait toutes ses tables au moindre
+ * redéploiement, et l'absence d'un joueur gelait la partie avant de la donner
+ * perdue. Les deux se rejoignent — un redéploiement, c'est une absence
+ * involontaire pour tout le monde à la fois. Ranger l'état ne suffit donc pas :
+ * il faut aussi qu'en revenant, chacun retrouve un délai de reconnexion entier.
+ */
+describe('persistance des tables', () => {
+  /** Un magasin d'essai : il garde ce qu'on lui donne, et rien de plus. */
+  function makeStore() {
+    const written: RoomsSnapshot[] = [];
+    return { written, store: { save: (snapshot: RoomsSnapshot) => written.push(snapshot) } };
+  }
+
+  it('ne range rien quand aucun magasin n’est fourni', () => {
+    const { manager } = makeManager();
+    const host = manager.createRoom('s0', 'Tom', {});
+    // L'instantané reste consultable — c'est l'écriture qui n'a pas lieu.
+    expect(manager.snapshot().rooms.map((room) => room.code)).toEqual([host.code]);
+    expect(() => manager.flush()).not.toThrow();
+  });
+
+  it('regroupe les écritures plutôt que d’en faire une par diffusion', () => {
+    vi.useFakeTimers();
+    try {
+      const { written, store } = makeStore();
+      const manager = new RoomManager({ toSocket: () => undefined, notice: () => undefined }, store);
+      const host = manager.createRoom('s0', 'Tom', {});
+      manager.joinRoom('s1', host.code, 'Zoé');
+      manager.setSeat('s1', 0);
+      expect(written).toHaveLength(0);
+      vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS + 10);
+      expect(written).toHaveLength(1);
+      expect(written[0]?.rooms).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('rend siège, code soumis et historique après un redémarrage (R136)', () => {
+    const { store } = makeStore();
+    const before = new RoomManager({ toSocket: () => undefined, notice: () => undefined }, store);
+    const host = before.createRoom('s0', 'Tom', { mode: 'simultane', manches: 3 });
+    const guest = before.joinRoom('s1', host.code, 'Zoé');
+    before.startGame('s0');
+    const snapshot = before.snapshot();
+
+    // Un processus tout neuf : rien en mémoire, seulement l'instantané.
+    const after = makeManager();
+    expect(after.manager.restore(snapshot)).toBe(1);
+    // Une table déjà présente n'est jamais écrasée par une copie sur disque.
+    expect(after.manager.restore(snapshot)).toBe(0);
+
+    const back = after.manager.joinRoom('n0', host.code, 'Tom', host.token);
+    expect(back.playerId).toBe(host.playerId);
+    const view = after.last.get('n0');
+    expect(view?.room.status).toBe('playing');
+    expect(view?.game?.seat).toBe(0);
+    expect(view?.room.players.map((player) => player.name)).toEqual(['Tom', 'Zoé']);
+    // Le jeton de l'invité ouvre toujours sa place, et pas une autre.
+    expect(after.manager.joinRoom('n1', host.code, 'Zoé', guest.token).playerId).toBe(
+      guest.playerId,
+    );
+  });
+
+  it('rend un délai de reconnexion entier plutôt qu’un forfait immédiat (R135)', () => {
+    vi.useFakeTimers();
+    try {
+      const before = makeManager();
+      const host = before.manager.createRoom('s0', 'Tom', { mode: 'simultane' });
+      before.manager.joinRoom('s1', host.code, 'Zoé');
+      before.manager.startGame('s0');
+      const snapshot = before.manager.snapshot();
+
+      const after = makeManager();
+      after.manager.restore(snapshot);
+      // Juste avant l'échéance, la table tient encore : c'est la fenêtre dont
+      // les joueurs ont besoin pour que leur client se reconnecte tout seul.
+      vi.advanceTimersByTime(DISCONNECT_GRACE_MS - 1_000);
+      after.manager.joinRoom('n0', host.code, 'Tom', host.token);
+      expect(after.last.get('n0')?.room.status).toBe('playing');
+      expect(after.last.get('n0')?.room.players[0]?.disconnectedUntil).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('prononce le forfait si personne ne revient (R138)', () => {
+    vi.useFakeTimers();
+    try {
+      const before = makeManager();
+      const host = before.manager.createRoom('s0', 'Tom', { mode: 'simultane' });
+      before.manager.joinRoom('s1', host.code, 'Zoé');
+      before.manager.startGame('s0');
+
+      const after = makeManager();
+      after.manager.restore(before.manager.snapshot());
+      vi.advanceTimersByTime(DISCONNECT_GRACE_MS + 1_000);
+      after.manager.joinRoom('n0', host.code, 'Tom', host.token);
+      expect(after.last.get('n0')?.room.status).toBe('finished');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ne rend pas son compte à rebours au maximum à qui a vu le serveur tomber', () => {
+    vi.useFakeTimers();
+    try {
+      const before = makeManager();
+      const host = before.manager.createRoom('s0', 'Tom', { mode: 'simultane' });
+      const guest = before.manager.joinRoom('s1', host.code, 'Zoé');
+      before.manager.startGame('s0');
+      vi.advanceTimersByTime(20_000);
+
+      const stored = before.manager.snapshot().rooms[0]?.players[0];
+      // Vingt secondes consommées sur soixante : il en reste quarante, et c'est
+      // ce chiffre-là qui doit survivre au redémarrage. Sinon, faire tomber le
+      // serveur deviendrait une façon de gagner du temps de réflexion.
+      expect(stored?.actionLeft).toBeGreaterThan(35_000);
+      expect(stored?.actionLeft).toBeLessThan(45_000);
+
+      const after = makeManager();
+      after.manager.restore(before.manager.snapshot());
+      // Les deux reviennent : la table dégèle et les échéances repartent d'où
+      // elles s'étaient arrêtées, pas de zéro.
+      after.manager.joinRoom('n0', host.code, 'Tom', host.token);
+      after.manager.joinRoom('n1', host.code, 'Zoé', guest.token);
+      const deadline = after.last.get('n0')?.room.deadlines[0];
+      expect(deadline).not.toBeNull();
+      expect((deadline ?? 0) - Date.now()).toBeLessThan(45_000);
+      expect((deadline ?? 0) - Date.now()).toBeGreaterThan(35_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ignore un instantané d’une autre version, ou informe', () => {
+    const { manager } = makeManager();
+    expect(manager.restore(null)).toBe(0);
+    expect(manager.restore({ version: 99, rooms: [{ code: 'AAAA', players: [] }] })).toBe(0);
+    expect(manager.restore({ version: SNAPSHOT_VERSION, rooms: 'pas un tableau' })).toBe(0);
+    // Une table mal formée est écartée sans emporter les autres.
+    expect(
+      manager.restore({
+        version: SNAPSHOT_VERSION,
+        savedAt: Date.now(),
+        rooms: [{ code: 42 }, { code: 'BBBB', hostId: '', status: 'lobby', options: {}, origin: '', players: [], game: null }],
+      }),
+    ).toBe(1);
+  });
+
+  it('oublie une table recyclée plutôt que de la ressusciter', () => {
+    vi.useFakeTimers();
+    try {
+      const { written, store } = makeStore();
+      const manager = new RoomManager({ toSocket: () => undefined, notice: () => undefined }, store);
+      const host = manager.createRoom('s0', 'Tom', {});
+      manager.leave('s0');
+      manager.flush();
+      expect(written.at(-1)?.rooms.some((room) => room.code === host.code)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

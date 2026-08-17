@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mastommind-salon",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  // `node:crypto` est utilisé par la façade et par le gestionnaire de tables
+  // (identifiants et jetons de reconnexion) : sans ce drapeau, l'objet ne
+  // démarre pas.
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "SALON", "class_name": "Salon" }] },
+  // `new_sqlite_classes` et non `new_classes` : c'est le stockage SQLite qui
+  // porte la persistance des tables, et c'est lui qu'on veut ici.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salon"] }],
+  "observability": { "enabled": true }
+}

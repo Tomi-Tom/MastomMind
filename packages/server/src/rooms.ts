@@ -222,6 +222,102 @@ export interface Emitter {
   notice(socketId: string, message: string, tone: 'info' | 'error', code?: string): void;
 }
 
+/* ------------------------------------------------------------------ */
+/* Persistance                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Version du format rangé.
+ *
+ * Un instantané d'une autre version est **ignoré** plutôt que deviné : mieux
+ * vaut repartir de tables vides qu'exhumer un état dont on ne sait plus la
+ * forme — ici, ce sont des codes secrets qu'on manipulerait à l'aveugle.
+ */
+export const SNAPSHOT_VERSION = 1;
+
+/** Les seuls états de table qu'une relecture accepte. */
+const STATUSES: readonly RoomStatus[] = ['lobby', 'playing', 'finished'];
+
+/**
+ * Fenêtre de regroupement des écritures.
+ *
+ * Une manche produit des dizaines de diffusions ; ranger à chaque fois, c'est
+ * payer le stockage pour rien. On regroupe, et la seule chose qu'on risque à
+ * perdre, ce sont les quelques centaines de millisecondes qui précèdent un
+ * arrêt brutal — soit, au pire, une proposition à rejouer.
+ */
+export const PERSIST_DEBOUNCE_MS = 500;
+
+/** Un joueur tel qu'il est rangé : ni socket, ni minuterie, ni mémoire de robot. */
+export interface StoredPlayer {
+  id: string;
+  token: string;
+  name: string;
+  seat: number;
+  isBot: boolean;
+  /**
+   * L'attente en cours et le temps qu'il lui restait. Sans eux, un joueur
+   * retrouverait son compte à rebours au maximum après chaque redéploiement —
+   * une façon discrète de gagner du temps en faisant tomber le serveur.
+   */
+  actionKey: string | null;
+  actionLeft: number | null;
+}
+
+export interface StoredRoom {
+  code: string;
+  hostId: string;
+  status: RoomStatus;
+  options: RoomOptions;
+  origin: string;
+  players: StoredPlayer[];
+  game: GameState | null;
+}
+
+/**
+ * Tout ce qu'il faut pour retrouver les tables après un redémarrage.
+ *
+ * **Il contient les codes secrets**, puisqu'il contient le `GameState` : c'est
+ * de l'état serveur au même titre que lui, et il obéit à la même règle. Il ne
+ * part que vers le magasin, et aucun chemin ne le rapproche d'un client —
+ * `broadcast` reste le seul endroit qui parle de la partie, et il ne connaît
+ * que `viewFor` (R100, D15).
+ */
+export interface RoomsSnapshot {
+  version: number;
+  savedAt: number;
+  rooms: StoredRoom[];
+}
+
+/**
+ * Où ranger l'instantané.
+ *
+ * `save` ne rend rien et n'est jamais attendu : chez l'hôte, l'écriture est
+ * asynchrone (le stockage d'un Durable Object), et un joueur n'a pas à attendre
+ * le disque pour recevoir sa réponse. Le gestionnaire reste ainsi synchrone
+ * d'un bout à l'autre, ce qui évite de rendre `submitCode` asynchrone et
+ * d'ouvrir, au passage, une fenêtre où deux actions se croisent.
+ */
+export interface RoomStore {
+  save(snapshot: RoomsSnapshot): void;
+}
+
+/** Une valeur qui a la forme d'un instantané, ou `null` si l'on n'en veut pas. */
+function readSnapshot(raw: unknown): RoomsSnapshot | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const candidate = raw as Partial<RoomsSnapshot>;
+  if (candidate.version !== SNAPSHOT_VERSION) return null;
+  if (!Array.isArray(candidate.rooms)) return null;
+  const rooms = candidate.rooms.filter(
+    (room: unknown): room is StoredRoom =>
+      typeof room === 'object' &&
+      room !== null &&
+      typeof (room as StoredRoom).code === 'string' &&
+      Array.isArray((room as StoredRoom).players),
+  );
+  return { version: SNAPSHOT_VERSION, savedAt: Number(candidate.savedAt) || 0, rooms };
+}
+
 /**
  * Erreur métier : le serveur la renvoie telle quelle dans l'accusé.
  *
@@ -355,9 +451,143 @@ export class RoomManager {
   private readonly creations = new Map<string, number[]>();
   /** origine -> horodatages des tentatives d'entrée. */
   private readonly joins = new Map<string, number[]>();
+  /** Écriture différée en attente, pour regrouper les rafales. */
+  private persistTimer: NodeJS.Timeout | null = null;
 
-  constructor(private readonly emitter: Emitter) {
-    setInterval(() => this.sweep(), RATE_WINDOW_MS).unref();
+  /**
+   * Le magasin est **facultatif**. Sans lui, le gestionnaire se comporte
+   * exactement comme avant : les tables vivent en mémoire et meurent avec le
+   * processus. C'est le cas du serveur de développement et de tous les tests
+   * qui ne parlent pas de persistance.
+   */
+  constructor(
+    private readonly emitter: Emitter,
+    private readonly store: RoomStore | null = null,
+  ) {
+    // `unref` est **optionnel** : il n'existe que dans Node. Dans un Worker,
+    // `setInterval` rend un nombre, et l'appeler y lève une exception — au
+    // constructeur, donc avant qu'aucune table n'existe. Le jeu entier ne
+    // démarrerait pas. Même prudence que dans `later()` juste au-dessus.
+    setInterval(() => this.sweep(), RATE_WINDOW_MS).unref?.();
+  }
+
+  // ── persistance ────────────────────────────────────────────────────────
+
+  /**
+   * L'état des tables, sous une forme qui se range et se relit.
+   *
+   * Ce qui n'y figure pas est ce qui n'a de sens que dans le processus courant :
+   * les identifiants de socket (morts au redémarrage), les minuteries, et la
+   * mémoire du robot — coûteuse à ranger et que le moteur sait reconstituer.
+   */
+  snapshot(): RoomsSnapshot {
+    return {
+      version: SNAPSHOT_VERSION,
+      savedAt: Date.now(),
+      rooms: [...this.rooms.values()].map((room) => ({
+        code: room.code,
+        hostId: room.hostId,
+        status: room.status,
+        options: room.options,
+        origin: room.origin,
+        game: room.game,
+        players: room.players.map((player) => ({
+          id: player.id,
+          token: player.token,
+          name: player.name,
+          seat: player.seat,
+          isBot: player.isBot,
+          actionKey: player.actionKey,
+          // Le temps restant se lit sur l'échéance quand la minuterie court.
+          actionLeft:
+            player.actionDeadline === null
+              ? player.actionLeft
+              : Math.max(0, player.actionDeadline - Date.now()),
+        })),
+      })),
+    };
+  }
+
+  /**
+   * Reconstruit les tables depuis un instantané, et rend leur nombre.
+   *
+   * À appeler **avant** d'accepter la moindre connexion : une table déjà
+   * présente n'est jamais écrasée, un joueur vivant primant toujours sur une
+   * copie sur disque.
+   *
+   * Tout le monde revient marqué absent, puisque plus aucun socket n'existe. Si
+   * un match courait, chacun reçoit un délai de reconnexion **plein** (R135) :
+   * c'est tout l'objet de la manœuvre. Un redéploiement ne doit pas se solder
+   * par un forfait pour deux joueurs qui n'ont rien fait de mal — le temps de
+   * se reconnecter, ils retrouvent leur siège, leur code et leur historique
+   * (R136).
+   */
+  restore(raw: unknown): number {
+    const snapshot = readSnapshot(raw);
+    if (!snapshot) return 0;
+
+    let restored = 0;
+    for (const stored of snapshot.rooms) {
+      if (this.rooms.has(stored.code)) continue;
+      const room: Room = {
+        code: stored.code,
+        hostId: stored.hostId,
+        // Ce qui vient du disque repasse par les mêmes filtres que ce qui vient
+        // du réseau : un instantané écrit par une version précédente, ou tronqué
+        // par un arrêt brutal, ne doit pas pouvoir installer une table dont le
+        // moteur ne saurait que faire.
+        status: STATUSES.includes(stored.status) ? stored.status : 'lobby',
+        options: safeOptions(stored.options),
+        players: stored.players.map((player) => ({
+          ...this.blankPlayer(player.name, player.seat, null, player.isBot),
+          id: player.id,
+          token: player.token,
+          actionKey: player.actionKey,
+          actionLeft: player.actionLeft,
+        })),
+        game: stored.game,
+        origin: stored.origin,
+        // Vide jusqu'à ce que quelqu'un revienne : sans cela, une table
+        // abandonnée avant l'arrêt ne serait plus jamais recyclée.
+        emptySince: Date.now(),
+      };
+
+      if (room.status === 'playing') {
+        for (const player of room.players) {
+          if (player.isBot) continue;
+          player.disconnectedUntil = Date.now() + DISCONNECT_GRACE_MS;
+          player.graceTimer = later(() => this.onGraceExpired(room, player), DISCONNECT_GRACE_MS);
+        }
+      }
+
+      this.rooms.set(room.code, room);
+      restored += 1;
+    }
+    return restored;
+  }
+
+  /** Range tout de suite ce qui attendait. */
+  flush(): void {
+    if (this.persistTimer !== null) clearTimeout(this.persistTimer);
+    this.persistTimer = null;
+    this.store?.save(this.snapshot());
+  }
+
+  /**
+   * Programme une écriture. Sans magasin, ne fait rien — pas même une minuterie.
+   */
+  private persist(): void {
+    if (!this.store || this.persistTimer !== null) return;
+    this.persistTimer = later(() => {
+      this.persistTimer = null;
+      try {
+        this.store?.save(this.snapshot());
+      } catch (error) {
+        // Un magasin en panne ne doit jamais faire tomber une partie en cours :
+        // au pire, on perd la reprise après redémarrage.
+        console.error('Rangement impossible :', error);
+      }
+    }, PERSIST_DEBOUNCE_MS);
   }
 
   // ── salon ──────────────────────────────────────────────────────────────
@@ -1013,6 +1243,11 @@ export class RoomManager {
         serverNow,
       });
     }
+
+    // Toute mutation d'une table passe par ici avant d'atteindre un joueur :
+    // c'est donc le seul crochet dont la persistance a besoin. Un état rangé
+    // sans avoir été diffusé n'existe pour personne.
+    this.persist();
   }
 
   private noticeAll(room: Room, message: string, tone: 'info' | 'error'): void {
@@ -1095,6 +1330,9 @@ export class RoomManager {
   private destroy(room: Room): void {
     for (const player of room.players) this.clearPlayerTimers(player);
     this.rooms.delete(room.code);
+    // Une table recyclée ne diffuse plus rien : sans ce rappel, elle
+    // ressusciterait au prochain démarrage.
+    this.persist();
   }
 
   private sweep(): void {

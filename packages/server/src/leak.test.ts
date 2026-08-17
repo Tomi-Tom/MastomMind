@@ -19,14 +19,19 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  Channel,
   chooseGuess,
   createSeededRng,
+  decodeServerFrame,
   type BotMemory,
   type RoomOptions,
+  type SocketLike,
   type SyncPayload,
 } from '@mastommind/engine';
 
-import { RoomManager } from './rooms.js';
+import { ChannelIO } from './channel-io.js';
+import { RoomManager, type RoomsSnapshot, type RoomStore } from './rooms.js';
+import { wireGame, type MinimalIO } from './wire.js';
 
 const rng = createSeededRng(20260814);
 
@@ -299,6 +304,68 @@ describe('ce qui ne doit jamais transiter non plus', () => {
     }
   });
 
+  it('ne range pas le secret ailleurs que dans le magasin, et le relit sans le révéler', () => {
+    const written: RoomsSnapshot[] = [];
+    const store: RoomStore = {
+      save: (snapshot) => written.push(snapshot),
+    };
+    const seen: { socketId: string; payload: SyncPayload }[] = [];
+    const manager = new RoomManager(
+      {
+        toSocket: (socketId, payload) => seen.push({ socketId, payload }),
+        notice: () => undefined,
+      },
+      store,
+    );
+
+    const host = manager.createRoom('s0', 'Tom', { mode: 'simultane', manches: 1 });
+    manager.joinRoom('s1', host.code, 'Zoé');
+    manager.startGame('s0');
+    const options = seen.at(-1)?.payload.room.options;
+    if (!options) throw new Error('aucune option diffusée');
+    const secret = codeFor(1, options);
+    manager.submitCode('s1', secret);
+    manager.flush();
+
+    // L'instantané **contient** le code : c'est de l'état serveur, comme le
+    // `GameState` dont il sort. Ce qui compte, c'est qu'il n'aille nulle part
+    // ailleurs que dans le magasin.
+    const snapshot = written.at(-1);
+    if (!snapshot) throw new Error('rien n’a été rangé');
+    expect(JSON.stringify(snapshot)).toContain(JSON.stringify(secret));
+    // Vers le siège 0, qui cherche ce code : nulle part. (Le siège 1 relit le
+    // sien, c'est son droit — R104.)
+    for (const { socketId, payload } of seen) {
+      if (socketId !== 's0') continue;
+      walk(payload, (value, key) => {
+        if (key === 'guess') return;
+        expect(sameSequence(value, secret)).toBe(false);
+      });
+    }
+
+    // Relire ne révèle rien : le siège 0 cherche toujours, et ne voit toujours
+    // pas. Une restauration qui remettrait `revealed` à vrai, ou qui
+    // rediffuserait l'état brut, casserait ici.
+    const after: { socketId: string; payload: SyncPayload }[] = [];
+    const revived = new RoomManager({
+      toSocket: (socketId, payload) => after.push({ socketId, payload }),
+      notice: () => undefined,
+    });
+    expect(revived.restore(snapshot)).toBe(1);
+    revived.joinRoom('t0', host.code, 'Tom', host.token);
+
+    expect(after.length).toBeGreaterThan(0);
+    for (const { payload } of after) {
+      walk(payload, (value, key) => {
+        if (key === 'guess') return;
+        expect(sameSequence(value, secret)).toBe(false);
+      });
+      expect(payload.game?.codes[1] ?? null).toBeNull();
+    }
+    // Et il sait toujours ce qu'il avait le droit de savoir (R124).
+    expect(after.at(-1)?.payload.game?.submitted).toEqual([false, true]);
+  });
+
   it('ne laisse pas un message d’erreur raconter le code', () => {
     const spy = makeSpy();
     const host = spy.manager.createRoom('s0', 'Tom', {});
@@ -326,5 +393,162 @@ describe('ce qui ne doit jamais transiter non plus', () => {
     for (const message of spy.notices) {
       expect(message).not.toContain(secret.join(''));
     }
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Sur le fil                                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Le même contrôle, mais **sur la trame**.
+ *
+ * Tout ce qui précède inspecte ce que l'émetteur a reçu : des objets, avant
+ * tout transport. C'est l'angle mort du chantier en cours — changer de couche
+ * de transport, c'est risquer de transformer un envoi personnel en diffusion à
+ * la table, et aucun des tests ci-dessus ne le verrait.
+ *
+ * Ici, on lit les **octets effectivement reçus** par chaque connexion, à
+ * travers la façade du canal natif, et on vérifie deux choses :
+ *
+ * 1. le code cherché n'apparaît dans aucune trame tant que la manche court ;
+ * 2. **chaque `sync` porte le siège de son destinataire** — une trame diffusée
+ *    à la salle en toucherait forcément un pour qui elle n'était pas écrite.
+ */
+
+interface Loopback {
+  channel: Channel;
+  /** Les trames reçues, telles quelles, avant tout décodage. */
+  frames: string[];
+  last: SyncPayload | null;
+  /** Rang de la première trame qui révèle légitimement les codes (R101). */
+  revealAt: number | null;
+}
+
+/** Une connexion de laboratoire : la façade d'un côté, le canal client de l'autre. */
+function loopback(io: ChannelIO): Loopback {
+  const frames: string[] = [];
+  const probe: Loopback = { channel: null as unknown as Channel, frames, last: null, revealAt: null };
+
+  const like: SocketLike = {
+    send: (data) => {
+      session.receive(data);
+    },
+    close: () => {
+      session.close();
+    },
+    onopen: null,
+    onclose: null,
+    onmessage: null,
+    onerror: null,
+  };
+
+  const session = io.attach(
+    {
+      send: (data) => {
+        frames.push(data);
+        like.onmessage?.({ data });
+      },
+      close: () => {
+        like.onclose?.();
+      },
+    },
+    'test',
+  );
+
+  probe.channel = new Channel(() => like);
+  // `Channel` pose ses gestionnaires après avoir ouvert : on ne signale
+  // l'ouverture qu'ensuite, sinon personne ne l'entend.
+  like.onopen?.();
+  probe.channel.on('sync', (payload) => {
+    probe.last = payload;
+    const phase = payload.game?.phase;
+    if (probe.revealAt === null && (phase === 'round-over' || phase === 'match-over')) {
+      probe.revealAt = frames.length - 1;
+    }
+  });
+  return probe;
+}
+
+describe('le secret ne circule pas non plus sur le fil', () => {
+  it('aucune trame ne porte le code cherché, et aucun `sync` ne part au mauvais siège', async () => {
+    const io = new ChannelIO();
+    wireGame(io as unknown as MinimalIO);
+
+    const tom = loopback(io);
+    const zoe = loopback(io);
+
+    // Options choisies pour que la manche se termine par épuisement plutôt que
+    // par une trouvaille : on veut la plus longue période *sous secret*.
+    const options: RoomOptions = {
+      mode: 'simultane',
+      manches: 1,
+      colonnes: 4,
+      couleurs: 6,
+      essais: 8,
+      doublons: true,
+    };
+    const table = await tom.channel.request<{ code: string }>('room:create', {
+      name: 'Tom',
+      options,
+    });
+    await zoe.channel.request('room:join', { code: table.code, name: 'Zoé' });
+    await tom.channel.request('room:start', {});
+
+    // Deux codes connus de nous seuls, et qu'aucune proposition ci-dessous ne
+    // peut égaler par accident : une fuite se cherche par égalité exacte.
+    const codes: number[][] = [
+      [0, 1, 2, 3],
+      [4, 5, 0, 1],
+    ];
+    const seatOf = (probe: Loopback): number => probe.last?.game?.seat ?? -1;
+    for (const probe of [tom, zoe]) {
+      await probe.channel.request('game:submit-code', { code: codes[seatOf(probe)] });
+    }
+
+    for (let turn = 0; turn < options.essais; turn += 1) {
+      // Deuxième colonne à zéro : aucun des deux codes ne commence ainsi.
+      const guess = [Math.floor(turn / 6), 0, 0, turn % 6];
+      for (const probe of [tom, zoe]) {
+        if (probe.last?.game?.canGuess !== true) continue;
+        await probe.channel.request('game:guess', { guess });
+      }
+    }
+
+    let guarded = 0;
+    for (const [name, probe] of [
+      ['Tom', tom],
+      ['Zoé', zoe],
+    ] as const) {
+      const seat = seatOf(probe);
+      const target = codes[1 - seat] ?? [];
+      const needle = JSON.stringify(target);
+      expect(probe.revealAt, `${name} n’a jamais vu la manche se clore`).not.toBeNull();
+
+      for (const [index, raw] of probe.frames.entries()) {
+        const frame = decodeServerFrame(raw);
+        // Le destinataire est bien celui qu'on croit : une diffusion à la table
+        // enverrait la vue d'un siège à l'autre, et c'est ici que ça casse.
+        if (frame?.t === 'ev' && frame.e === 'sync') {
+          const view = (frame.d as SyncPayload).game;
+          if (view) expect(view.seat, `trame ${String(index)} vers ${name}`).toBe(seat);
+        }
+        if (index >= (probe.revealAt ?? 0)) continue;
+        expect(
+          raw.includes(needle),
+          `fuite sur la trame ${String(index)} vers ${name} : ${needle} circule sous secret`,
+        ).toBe(false);
+        guarded += 1;
+      }
+
+      // La contrepartie : une fois la manche close, tout est révélé (R101).
+      expect(probe.last?.game?.codes[1 - seat]).toEqual(target);
+    }
+
+    // Le test doit avoir eu de quoi mordre.
+    expect(guarded).toBeGreaterThan(20);
+
+    tom.channel.close();
+    zoe.channel.close();
   });
 });

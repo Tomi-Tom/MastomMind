@@ -38,11 +38,28 @@ export const SOCKET_PATH_STANDALONE = '/socket.io';
 export const SOCKET_PATH_FUNCTIONS = '/api/socket';
 
 /**
- * Chemin effectif du canal, déduit de l'environnement.
+ * Chemin du canal WebSocket natif.
+ *
+ * **Constante, et rien d'autre.** Elle ne se déduit d'aucune variable
+ * d'environnement, et aucune configuration d'hébergement ne peut la remplacer :
+ * un jeu voisin s'est déjà fait écraser ce chemin par une variable de
+ * `vercel.json`, et la production est tombée. La règle qui en sort : **une
+ * adresse séparée signifie canal natif, et son chemin est le sien**. Le client
+ * ne configure que l'*adresse* (`VITE_CHANNEL_URL`) ; le chemin vient d'ici,
+ * des deux côtés, en un seul exemplaire.
+ *
+ * Distinct de celui de Socket.IO pour que les deux transports cohabitent le
+ * temps de la bascule, sur le même serveur HTTP en développement.
+ */
+export const CHANNEL_PATH = '/ws';
+
+/**
+ * Chemin effectif du canal Socket.IO, déduit de l'environnement.
  *
  * On passe l'environnement en argument plutôt que de lire `process.env` : la
  * fonction reste utilisable depuis un bundle client, et testable sans toucher
- * aux variables du processus.
+ * aux variables du processus. Ne concerne **que** Socket.IO : `CHANNEL_PATH`
+ * n'est pas négociable.
  */
 export function socketPathFor(env: { VERCEL?: string | undefined }): string {
   return env.VERCEL ? SOCKET_PATH_FUNCTIONS : SOCKET_PATH_STANDALONE;
