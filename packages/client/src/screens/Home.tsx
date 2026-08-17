@@ -18,6 +18,7 @@ import { DEFAULT_OPTIONS } from '@mastommind/engine';
 import { colourOf, SPRING } from '../anim/tokens.js';
 import { BackToHub } from '../components/BackToHub.js';
 import { ColourChip } from '../components/ColourChip.js';
+import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName, MAX_NAME_LENGTH } from '../lib/identity.js';
 import { CODE_LENGTH } from '../lib/router.js';
@@ -118,6 +119,11 @@ export function Home({ initialCode }: { initialCode: string }) {
             {tab === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
           </button>
         </form>
+
+        {/* En pied de panneau : l'accueil est le seul écran où l'on a le temps
+            de lire qui a écrit le jeu, et le bouton d'action reste le dernier
+            élément que l'œil rencontre avant elle. */}
+        <Signature className="mt-6 text-center" />
       </motion.main>
     </div>
   );

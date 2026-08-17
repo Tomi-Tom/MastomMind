@@ -20,6 +20,7 @@ import {
   SPRING,
 } from './anim/tokens.js';
 import { BackToHub } from './components/BackToHub.js';
+import { Signature } from './components/Signature.js';
 import { joinTable } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { createSyncQueue } from './lib/queue.js';
@@ -115,8 +116,9 @@ export function App() {
 
       {over && (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-100 flex justify-center">
-          <div className="pointer-events-auto anim-rise">
+          <div className="pointer-events-auto anim-rise flex flex-col items-center gap-2">
             <BackToHub />
+            <Signature />
           </div>
         </div>
       )}

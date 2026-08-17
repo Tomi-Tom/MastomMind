@@ -332,6 +332,51 @@ textarea {
   transform: translateX(-3px);
 }
 
+/**
+ * La signature de l'auteur.
+ *
+ * Même échelle et même famille que le retour au hub : elle appartient à la même
+ * couche d'ombre, celle qu'on ne lit qu'en la cherchant. Le survol emprunte le
+ * seul geste que cette direction artistique s'autorise — le néon qui marque ce
+ * qui est vivant : un filet qui se déroule sous le nom et s'allume. Rien ne
+ * bouge de place, rien ne clignote ; le bloc `prefers-reduced-motion` du bas de
+ * ce fichier ramène la durée à zéro sans rien casser, l'état final se suffisant
+ * à lui-même.
+ */
+.mm-sign {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-lo);
+}
+
+.mm-sign-link {
+  color: var(--ink-mid);
+  text-decoration: none;
+}
+
+.mm-sign-name {
+  /* Le filet est un fond, pas une bordure : seul un `background-size` peut se
+     dérouler depuis la gauche, un soulignement s'allume d'un coup. */
+  background-image: linear-gradient(var(--neon), var(--neon));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 1px;
+  transition:
+    background-size 260ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    color 180ms ease,
+    text-shadow 180ms ease;
+}
+
+.mm-sign-link:hover .mm-sign-name,
+.mm-sign-link:focus-visible .mm-sign-name {
+  color: var(--neon);
+  background-size: 100% 1px;
+  text-shadow: 0 0 12px var(--neon-line);
+}
+
 /* --- Sélecteur segmenté ---------------------------------------------- */
 
 .mm-seg {
