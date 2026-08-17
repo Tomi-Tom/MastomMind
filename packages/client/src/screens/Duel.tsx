@@ -25,12 +25,13 @@ import { colourLabel, prefersReducedMotion, SPRING } from '../anim/tokens.js';
 import { CodeComposer } from '../components/CodeComposer.js';
 import { ColourChip } from '../components/ColourChip.js';
 import { Deadline } from '../components/Deadline.js';
-import { GuessGrid } from '../components/GuessGrid.js';
+import { GuessComposer, GuessGrid } from '../components/GuessGrid.js';
 import { RoundOver } from '../components/RoundOver.js';
 import { Scoreboard } from '../components/Scoreboard.js';
 import { guess, resign, submitCode } from '../lib/actions.js';
 import { outcomeOf, seatAccent, taskOf, type Task } from '../lib/duel.js';
 import { deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
+import { useCompact } from '../lib/viewport.js';
 
 export function Duel({ room }: { room: RoomView }) {
   const game = useStore((state) => state.game);
@@ -40,6 +41,8 @@ export function Duel({ room }: { room: RoomView }) {
   const playerId = useStore((state) => state.playerId);
   const clockOffset = useStore((state) => state.clockOffset);
   const [confirmResign, setConfirmResign] = useState(false);
+  // Étroit : la ligne de saisie descend dans la barre du bas (voir viewport.ts).
+  const compact = useCompact();
 
   // La table peut être « en partie » une fraction de seconde avant que la vue
   // n'arrive : on ne montre pas une grille vide, on dit qu'on attend.
@@ -91,11 +94,25 @@ export function Duel({ room }: { room: RoomView }) {
   // Mon propre code m'est visible dès que je l'ai soumis (R104).
   const myCode = game.codes[me] ?? null;
 
+  // La saisie sort de la grille dès que l'écran est étroit. Elle n'existe que
+  // si l'on cherche vraiment : une barre vide ne prend pas de place au pouce.
+  const composerInBar = compact && hunting;
+
   return (
-    <div className="mm-deck min-h-full overflow-auto p-3 pb-24 sm:p-5">
-      <main className="mx-auto flex w-[min(72rem,100%)] flex-col gap-4">
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="min-w-[18rem] flex-1">
+    /*
+     * Trois bandes fixes, et une seule qui défile.
+     *
+     * L'en-tête (le score, l'abandon, la consigne) et la barre de saisie sont
+     * ancrées ; entre les deux, les pistes de décryptage défilent. Avant, la
+     * page entière défilait sur mille trois cents pixels : la réserve de
+     * couleurs, prisonnière de la ligne vivante, descendait d'un cran à chaque
+     * essai et finissait hors de vue. On proposait alors sans voir la grille,
+     * ce qui est exactement ce qu'un jeu de déduction ne peut pas se permettre.
+     */
+    <div className="mm-deck flex h-[100dvh] min-h-full flex-col">
+      <main className="mm-marge-cotes mx-auto flex min-h-0 w-[min(72rem,100%)] flex-1 flex-col gap-3 pt-3 sm:pt-5">
+        <div className="flex shrink-0 flex-wrap items-start gap-3">
+          <div className="min-w-[16rem] flex-1">
             <Scoreboard room={room} game={game} />
           </div>
           <ResignButton
@@ -110,8 +127,11 @@ export function Duel({ room }: { room: RoomView }) {
           />
         </div>
 
-        <TaskStrip task={task} game={game} foeName={foeName} />
+        <div className="shrink-0">
+          <TaskStrip task={task} game={game} foeName={foeName} />
+        </div>
 
+        <div className="mm-defile min-h-0 flex-1 overflow-y-auto pb-3">
         {game.phase === 'composing' ? (
           <ComposingStage
             game={game}
@@ -124,7 +144,11 @@ export function Duel({ room }: { room: RoomView }) {
             offset={clockOffset}
           />
         ) : (
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          // Deux colonnes dès 768 px et non 1024 : une tablette en portrait et
+          // un téléphone couché ont tous deux la largeur de poser les deux
+          // pistes côte à côte, et c'est là que se joue la tension du mode
+          // simultané — voir l'en-tête de ce fichier.
+          <div className="grid items-start gap-4 md:grid-cols-2">
             <GuessGrid
               seat={me}
               title={`Vous cherchez le code de ${foeName}`}
@@ -152,6 +176,7 @@ export function Duel({ room }: { room: RoomView }) {
                     }
                   : undefined
               }
+              inputElsewhere={composerInBar}
               aside={
                 <Deadline
                   deadline={myDeadline}
@@ -187,6 +212,24 @@ export function Duel({ room }: { room: RoomView }) {
                   compact
                 />
               }
+            />
+          </div>
+        )}
+        </div>
+
+        {/* La barre du pouce : elle ne contient que le geste du moment. Elle
+            n'existe pas quand il n'y a rien à jouer — une barre vide volerait
+            cent pixels à la grille. */}
+        {composerInBar && (
+          <div className="mm-barre shrink-0">
+            <GuessComposer
+              index={mine.length}
+              options={game.options}
+              accent={seatAccent(me)}
+              input={{
+                disabled: !game.canGuess || syncing,
+                onSubmit: (values) => void guess(values),
+              }}
             />
           </div>
         )}
@@ -481,7 +524,7 @@ function ResignButton({
   if (hidden) return null;
   if (!asked) {
     return (
-      <button type="button" onClick={onAsk} className="mm-ghost shrink-0 px-3 py-2 text-xs">
+      <button type="button" onClick={onAsk} className="mm-ghost min-h-11 shrink-0 px-3 py-2 text-xs">
         Abandonner
       </button>
     );
@@ -494,12 +537,12 @@ function ResignButton({
       <button
         type="button"
         onClick={onConfirm}
-        className="rounded-lg px-3 py-1.5 text-xs font-bold"
+        className="min-h-11 min-w-11 rounded-lg px-3 py-1.5 text-xs font-bold"
         style={{ background: 'var(--danger)', color: '#1a0303' }}
       >
         Oui
       </button>
-      <button type="button" onClick={onCancel} className="mm-ghost px-3 py-1.5 text-xs">
+      <button type="button" onClick={onCancel} className="mm-ghost min-h-11 min-w-11 px-3 py-1.5 text-xs">
         Non
       </button>
     </div>
@@ -522,7 +565,11 @@ function Burst({ seat, mine }: { seat: number; mine: boolean }) {
   return (
     <motion.div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-80 grid place-items-center"
+      // `overflow-hidden` n'est pas décoratif : les anneaux s'ouvrent jusqu'à
+      // 1400 px, et sans découpe ils allongeaient la page de plusieurs centaines
+      // de pixels le temps de la célébration. Au téléphone, l'écran se mettait à
+      // défiler tout seul au moment le plus important de la manche.
+      className="pointer-events-none fixed inset-0 z-80 grid place-items-center overflow-hidden"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >

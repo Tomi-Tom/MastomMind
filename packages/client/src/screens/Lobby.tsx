@@ -258,7 +258,7 @@ function SeatCard({
           Prendre le siège {seat + 1}
         </button>
         {isHost && (
-          <button type="button" onClick={() => void addBot(seat)} className="mm-ghost px-3 py-2 text-xs">
+          <button type="button" onClick={() => void addBot(seat)} className="mm-ghost min-h-11 px-3 py-2 text-xs">
             + Robot
           </button>
         )}

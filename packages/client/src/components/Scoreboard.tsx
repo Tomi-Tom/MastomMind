@@ -31,7 +31,7 @@ export function Scoreboard({ room, game }: ScoreboardProps) {
   return (
     <div className="mm-glass flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[20px] px-4 py-3">
       <div className="flex flex-col">
-        <span className="hud">{alterne ? 'Chacun son tour' : 'Duel simultané'}</span>
+        <span className="hud mm-secondaire">{alterne ? 'Chacun son tour' : 'Duel simultané'}</span>
         <span className="flex items-baseline gap-2">
           <span className="font-mono text-lg font-bold">Manche {game.round}</span>
           <span className="hud">
@@ -54,7 +54,9 @@ export function Scoreboard({ room, game }: ScoreboardProps) {
         ))}
       </div>
 
-      <span className="hud w-full text-center sm:w-auto sm:text-right">
+      {/* Le seuil se lit une fois par match, pas à chaque proposition : sur un
+          téléphone couché, c'est la ligne qui cède sa place à la grille. */}
+      <span className="hud mm-secondaire w-full text-center sm:w-auto sm:text-right">
         {game.target} manche{game.target > 1 ? 's' : ''} pour emporter le match
       </span>
     </div>

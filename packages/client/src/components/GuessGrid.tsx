@@ -62,6 +62,14 @@ export interface GuessGridProps {
   latestIndex?: number | null;
   outcome?: Outcome;
   input?: GuessInput;
+  /**
+   * La ligne de saisie est ailleurs — dans la barre du bas, au téléphone.
+   *
+   * La grille garde alors sa place vide en surbrillance : le rang de la
+   * proposition à venir reste lisible, et rien ne se déplace quand elle se
+   * pose. C'est la seule différence entre les deux dispositions.
+   */
+  inputElsewhere?: boolean;
   /** Coin haut droit : compte à rebours, état du joueur. */
   aside?: ReactNode;
   /** Bandeau sous l'en-tête : sur la piste adverse, le code qu'il cherche — le mien. */
@@ -78,6 +86,7 @@ export function GuessGrid({
   latestIndex = null,
   outcome = null,
   input,
+  inputElsewhere = false,
   aside,
   banner,
 }: GuessGridProps) {
@@ -135,22 +144,25 @@ export function GuessGrid({
             );
           }
           if (live && index === used && input !== undefined) {
+            if (inputElsewhere) {
+              return (
+                <GhostRow key={index} index={index} colonnes={options.colonnes} awaiting accent={accent} />
+              );
+            }
             return (
-              <LiveGuessRow
-                key="live"
-                index={index}
-                options={options}
-                accent={accent}
-                input={input}
-              />
+              <li key="live">
+                <GuessComposer index={index} options={options} accent={accent} input={input} />
+              </li>
             );
           }
           return <GhostRow key={index} index={index} colonnes={options.colonnes} />;
         })}
       </ol>
 
-      {live && input !== undefined && (
-        <p className="text-center text-[11px]" style={{ color: 'var(--ink-lo)' }}>
+      {/* Le rappel du clavier ne parle qu'à qui en a un : au doigt, il occupe
+          une ligne pour rien. */}
+      {live && input !== undefined && !inputElsewhere && (
+        <p className="hidden text-center text-[11px] lg:block" style={{ color: 'var(--ink-lo)' }}>
           <b>1</b>–<b>{options.couleurs}</b> posent, <b>Retour arrière</b> efface,{' '}
           <b>Entrée</b> propose.
         </p>
@@ -183,11 +195,19 @@ export function GuessGrid({
 /**
  * La proposition qu'on est en train de bâtir.
  *
- * Elle vit exactement là où elle se posera : c'est ce qui donne l'impression
- * d'écrire dans la grille plutôt que dans un formulaire. Sa réserve de
- * couleurs est juste dessous, à portée de pouce sur un téléphone.
+ * Sur écran large, elle vit exactement là où elle se posera : c'est ce qui
+ * donne l'impression d'écrire dans la grille plutôt que dans un formulaire.
+ *
+ * Au téléphone, elle est **sortie de la grille** et posée dans la barre du bas
+ * (voir `Duel.tsx`). La raison est physique : la grille compte jusqu'à douze
+ * rangs, la ligne vivante descend d'un cran à chaque essai, et la réserve de
+ * couleurs qui la suit finissait au tiers d'une page de treize cents pixels. On
+ * proposait donc en aveugle, ou en faisant défiler entre chaque pion. Dans la
+ * barre, elle est toujours sous le pouce et la grille reste au-dessus.
+ *
+ * Exporté pour ça : c'est `Duel` qui décide de l'endroit, pas la grille.
  */
-function LiveGuessRow({
+export function GuessComposer({
   index,
   options,
   accent,
@@ -302,14 +322,14 @@ function LiveGuessRow({
   });
 
   return (
-    <motion.li
+    <motion.div
       layout
       transition={SPRING.row}
       className="flex flex-col gap-2 rounded-xl p-2"
       style={{ background: 'rgb(3 5 12 / 0.5)', boxShadow: `inset 0 0 0 1.5px ${accent}` }}
     >
       <div className="flex items-center gap-2">
-        <span className="tnum w-5 shrink-0 text-right text-[11px] font-bold" style={{ color: accent }}>
+        <span className="tnum w-5 shrink-0 text-right text-xs font-bold" style={{ color: accent }}>
           {index + 1}
         </span>
 
@@ -323,7 +343,9 @@ function LiveGuessRow({
             >
               <ColourChip
                 colour={slot}
-                size="md"
+                // Le logement de saisie se touche : il porte la taille d'une
+                // cible, pas celle d'une vignette d'historique.
+                size="lg"
                 selected={column === cursor && !full}
                 onClick={() => touchSlot(column)}
                 disabled={slot === null && picked === null}
@@ -339,7 +361,7 @@ function LiveGuessRow({
           type="button"
           onClick={submit}
           disabled={!full}
-          className="mm-neon ml-auto shrink-0 rounded-xl px-4 py-2 text-sm"
+          className="mm-neon ml-auto min-h-11 shrink-0 rounded-xl px-4 py-2 text-sm"
         >
           {armed ? 'Envoi…' : 'Proposer'}
         </button>
@@ -350,19 +372,42 @@ function LiveGuessRow({
         selected={picked}
         onPick={place}
         spent={spent}
-        size="md"
+        size="lg"
         showKeys
       />
-    </motion.li>
+    </motion.div>
   );
 }
 
-/** Un essai encore à jouer : le logement existe, il est vide, il compte. */
-function GhostRow({ index, colonnes }: { index: number; colonnes: number }) {
+/**
+ * Un essai encore à jouer : le logement existe, il est vide, il compte.
+ *
+ * `awaiting` marque celui où tombera la proposition qu'on est en train de bâtir
+ * dans la barre du bas : sans lui, la grille du téléphone ne dirait plus à quel
+ * rang on en est, et la ligne se poserait de nulle part.
+ */
+function GhostRow({
+  index,
+  colonnes,
+  awaiting = false,
+  accent,
+}: {
+  index: number;
+  colonnes: number;
+  awaiting?: boolean;
+  accent?: string;
+}) {
   const columns = Array.from({ length: colonnes }, (_, column) => column);
   return (
-    <li className="flex items-center gap-2 px-1.5 py-0.5 opacity-35" aria-hidden="true">
-      <span className="tnum w-5 shrink-0 text-right text-[11px]" style={{ color: 'var(--ink-lo)' }}>
+    <li
+      className={`flex items-center gap-2 rounded-xl px-1.5 py-0.5 ${awaiting ? '' : 'opacity-35'}`}
+      style={awaiting ? { boxShadow: `inset 0 0 0 1.5px ${accent ?? 'var(--neon)'}` } : undefined}
+      aria-hidden="true"
+    >
+      <span
+        className="tnum w-5 shrink-0 text-right text-[11px]"
+        style={{ color: awaiting ? (accent ?? 'var(--neon)') : 'var(--ink-lo)' }}
+      >
         {index + 1}
       </span>
       <span className="flex gap-1">
@@ -370,10 +415,17 @@ function GhostRow({ index, colonnes }: { index: number; colonnes: number }) {
           <span
             key={column}
             className="block size-6 rounded-full"
-            style={{ boxShadow: 'inset 0 0 0 1px var(--line-soft)' }}
+            style={{
+              boxShadow: `inset 0 0 0 1px ${awaiting ? (accent ?? 'var(--neon)') : 'var(--line-soft)'}`,
+            }}
           />
         ))}
       </span>
+      {awaiting && (
+        <span className="hud ml-auto pr-1" style={{ color: accent ?? 'var(--neon)' }}>
+          à vous, en bas
+        </span>
+      )}
     </li>
   );
 }

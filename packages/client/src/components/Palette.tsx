@@ -43,7 +43,10 @@ export function Palette({
 
   return (
     <div
-      className={`flex flex-wrap items-start justify-center gap-1.5 ${className}`}
+      // Le jour se resserre au téléphone : six pions de 44 px et leur nom ne
+      // tiennent sur une rangée de 390 px qu'à cette condition, et une réserve
+      // qui se casse en 5 + 1 se lit comme deux groupes qui n'existent pas.
+      className={`flex flex-wrap items-start justify-center gap-1 sm:gap-1.5 ${className}`}
       role="group"
       aria-label="Réserve de couleurs"
     >

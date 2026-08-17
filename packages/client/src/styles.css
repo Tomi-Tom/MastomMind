@@ -90,6 +90,90 @@ body {
   background: var(--color-night-950);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+  /* On tape des pastilles, on ne lit pas un texte : le halo bleu du tap et la
+     sélection au doigt long sont deux accidents, pas des services. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/**
+ * Le double-tap ne zoome pas.
+ *
+ * On pose quatre pions d'affilée, souvent deux fois la même couleur : au
+ * rythme du jeu, c'est un double-tap pour le navigateur, et la console se
+ * retrouve grossie de 200 % en pleine manche.
+ */
+button,
+[role='button'],
+label {
+  touch-action: manipulation;
+}
+
+/**
+ * Les encoches.
+ *
+ * En paysage, l'encoche mange le flanc gauche ou droit ; en portrait, la barre
+ * d'accueil mange le bas. La barre de saisie est au ras du bas de l'écran :
+ * c'est elle qui paie la réserve, sinon le bouton « Proposer » tombe sous le
+ * geste de retour à l'accueil et devient un bouton mort.
+ */
+.mm-marge-cotes {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+@media (min-width: 640px) {
+  .mm-marge-cotes {
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
+  }
+}
+
+/**
+ * La barre du pouce.
+ *
+ * Elle est posée sur la nuit avec un filet en haut : le regard doit voir d'un
+ * coup que ce qui est dessous se touche et que ce qui est dessus se lit.
+ */
+.mm-barre {
+  padding-top: 0.5rem;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgb(4 6 14 / 0.4), var(--color-night-950) 40%);
+  border-top: 1px solid var(--line-soft);
+}
+
+/** Le défilement des pistes reste dans sa bande, sans entraîner la page. */
+.mm-defile {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/**
+ * Le paysage écrasé : le tableau de bord maigrit, la grille récupère.
+ *
+ * Un téléphone couché n'offre que 390 px de haut. L'en-tête et la consigne en
+ * mangeaient les trois quarts, et la bande des pistes tombait à une ligne et
+ * demie : on jouait sans voir son propre historique, ce qui est la seule chose
+ * dont un jeu de déduction ait besoin. On retire donc ce qui se lit une fois —
+ * le mode, le seuil du match — et on resserre les panneaux. Rien de ce qui sert
+ * à décider ne disparaît : les scores, les essais restants, la ligne de saisie
+ * et la consigne restent tous à l'écran.
+ */
+@media (orientation: landscape) and (max-height: 560px) {
+  .mm-secondaire {
+    display: none;
+  }
+
+  .mm-glass {
+    backdrop-filter: none;
+  }
 }
 
 button,
@@ -150,9 +234,20 @@ textarea {
  * Deux trames superposées — fine et large — plus deux halos froids. Tout est en
  * dégradés : rien à charger, net à toutes les densités d'écran.
  */
+/*
+ * `overflow: hidden` retient le balayage.
+ *
+ * La ligne de lumière de `::after` descend jusqu'à `translateY(145vh)` : hors
+ * de la console, elle allongeait la page de sept cents pixels, puis la
+ * raccourcissait d'un coup à la fin de sa boucle. Sur un ordinateur, où la page
+ * défilait déjà, personne ne l'avait vue. Au téléphone, l'écran devenait
+ * tirable vers le bas dans du noir, et la barre du navigateur se repliait toute
+ * seule toutes les onze secondes. La console découpe donc son propre décor.
+ */
 .mm-deck {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   background:
     radial-gradient(90% 60% at 12% 0%, rgb(34 226 245 / 0.11) 0%, transparent 62%),
     radial-gradient(80% 60% at 92% 12%, rgb(255 69 168 / 0.09) 0%, transparent 58%),
@@ -253,13 +348,17 @@ textarea {
     box-shadow 160ms ease;
 }
 
-.mm-neon:hover:not(:disabled) {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.6),
-    0 0 34px -4px rgb(34 226 245 / 0.9),
-    0 14px 26px -14px rgb(0 0 0 / 0.9);
+/* Le survol est réservé aux pointeurs qui savent survoler : au doigt, l'état
+   reste collé après le tap et le bouton paraît encore actif. */
+@media (hover: hover) and (pointer: fine) {
+  .mm-neon:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.6),
+      0 0 34px -4px rgb(34 226 245 / 0.9),
+      0 14px 26px -14px rgb(0 0 0 / 0.9);
+  }
 }
 
 .mm-neon:active:not(:disabled) {
@@ -287,10 +386,12 @@ textarea {
     border-color 140ms ease;
 }
 
-.mm-ghost:hover:not(:disabled) {
-  color: var(--ink-hi);
-  background: rgb(160 190 255 / 0.11);
-  border-color: var(--line-firm);
+@media (hover: hover) and (pointer: fine) {
+  .mm-ghost:hover:not(:disabled) {
+    color: var(--ink-hi);
+    background: rgb(160 190 255 / 0.11);
+    border-color: var(--line-firm);
+  }
 }
 
 .mm-ghost:disabled {
@@ -319,17 +420,21 @@ textarea {
     border-color 140ms ease;
 }
 
-.mm-hub:hover {
-  color: var(--neon);
-  border-color: var(--neon-line);
+@media (hover: hover) and (pointer: fine) {
+  .mm-hub:hover {
+    color: var(--neon);
+    border-color: var(--neon-line);
+  }
 }
 
 .mm-hub-arrow {
   transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-.mm-hub:hover .mm-hub-arrow {
-  transform: translateX(-3px);
+@media (hover: hover) and (pointer: fine) {
+  .mm-hub:hover .mm-hub-arrow {
+    transform: translateX(-3px);
+  }
 }
 
 /**
@@ -391,6 +496,10 @@ textarea {
 .mm-seg-item {
   position: relative;
   flex: 1 1 0;
+  /* 44 px : ces segments règlent la longueur du code et le nombre d'essais,
+     c'est-à-dire toute la difficulté du match. On ne les touche pas au hasard. */
+  min-height: 44px;
+  min-width: 44px;
   padding: 0.45rem 0.5rem;
   border-radius: 0.65rem;
   font-family: var(--font-mono);
@@ -400,8 +509,10 @@ textarea {
   transition: color 140ms ease;
 }
 
-.mm-seg-item:hover:not(:disabled) {
-  color: var(--ink-hi);
+@media (hover: hover) and (pointer: fine) {
+  .mm-seg-item:hover:not(:disabled) {
+    color: var(--ink-hi);
+  }
 }
 
 .mm-seg-item[aria-checked='true'] {
@@ -432,18 +543,34 @@ textarea {
   padding: 0;
 }
 
+/**
+ * Un pion qu'on touche fait 44 px, quelle que soit la taille de son disque.
+ *
+ * Le disque, lui, garde son échelle : `md` reste un `md`, un logement de
+ * l'historique reste petit. C'est la **zone sensible** qui s'élargit autour,
+ * par le rembourrage. On ne grossit pas le dessin pour atteindre la cible ;
+ * on donne à la cible la taille du doigt.
+ */
 .mm-chip-button {
   cursor: pointer;
   border-radius: 0.85rem;
   padding: 0.2rem;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
   transition:
     transform 130ms cubic-bezier(0.2, 0.9, 0.3, 1.25),
     background 140ms ease;
 }
 
-.mm-chip-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  background: rgb(160 190 255 / 0.07);
+/* Le survol n'existe pas au doigt : un pion resté « soulevé » après un tap
+   ferait croire à une couleur retenue. */
+@media (hover: hover) and (pointer: fine) {
+  .mm-chip-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: rgb(160 190 255 / 0.07);
+  }
 }
 
 .mm-chip-button:active:not(:disabled) {

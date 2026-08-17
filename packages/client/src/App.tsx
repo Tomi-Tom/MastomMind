@@ -111,8 +111,17 @@ export function App() {
   return (
     <div className="relative h-full">
       {screen}
-      <Announcements />
-      <Notices />
+
+      {/*
+        Annonces et avis descendent du même haut d'écran.
+        Les avis vivaient en bas ; depuis que la ligne de saisie y est ancrée,
+        un avis posé là recouvre le bouton « Proposer » à l'instant précis où le
+        joueur en a besoin. En haut, ils ne masquent qu'un score déjà lu.
+      */}
+      <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+        <Announcements />
+        <Notices />
+      </div>
 
       {over && (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-100 flex justify-center">
@@ -146,7 +155,7 @@ function Notices() {
   const notices = useStore((state) => state.notices);
   const dismiss = useStore((state) => state.dismissNotice);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-110 flex flex-col items-center gap-2 px-4">
+    <div className="flex flex-col items-center gap-2">
       <AnimatePresence initial={false}>
         {notices.map((notice) => (
           <NoticeCard key={notice.id} notice={notice} onDone={() => dismiss(notice.id)} />
@@ -186,7 +195,7 @@ function Announcements() {
   const announcements = useStore((state) => state.announcements);
   const dismiss = useStore((state) => state.dismissAnnouncement);
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+    <div className="flex flex-col items-center gap-2">
       <AnimatePresence initial={false}>
         {announcements.map((announcement) => (
           <AnnouncementCard

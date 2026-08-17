@@ -2,7 +2,13 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- `interactive-widget=resizes-content` : quand le clavier système s'ouvre
+         pour le pseudo ou le code de table, c'est la mise en page qui rétrécit.
+         Sans lui, le bouton d'action reste sous le clavier, hors d'atteinte. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="theme-color" content="#04060e" />
     <meta name="color-scheme" content="dark" />
     <title>MastomMind — le Mastermind en duel</title>

@@ -151,7 +151,9 @@ export function CodeComposer({ options, disabled, onSubmit }: CodeComposerProps)
       initial={{ y: 18, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={SPRING.panel}
-      className="mm-glass flex w-[min(38rem,100%)] flex-col items-center gap-5 rounded-[26px] p-6"
+      // Marges resserrées au téléphone : les 24 px de côté coûtaient la rangée
+      // de la réserve, qui se cassait en deux pour quelques pixels.
+      className="mm-glass flex w-[min(38rem,100%)] flex-col items-center gap-4 rounded-[26px] p-4 sm:gap-5 sm:p-6"
       aria-label="Composition de votre code"
     >
       <header className="flex flex-col items-center gap-1 text-center">
@@ -201,27 +203,28 @@ export function CodeComposer({ options, disabled, onSubmit }: CodeComposerProps)
         spent={spent}
       />
 
-      <div className="flex w-full flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          onClick={() => setDraft(emptyDraft(options.colonnes))}
-          disabled={nextSlot(draft) === 0}
-          className="mm-ghost px-4 py-2.5 text-sm"
-        >
-          Tout effacer
-        </button>
-        <button
-          type="button"
-          onClick={shuffle}
-          className="mm-ghost px-4 py-2.5 text-sm"
-        >
-          Au hasard
-        </button>
+      {/* Le geste qui engage est seul sur sa ligne, en bas et pleine largeur :
+          serré entre deux boutons secondaires, « Sceller ce code » se repliait
+          sur trois lignes au téléphone et ressemblait à une case cochée. */}
+      <div className="flex w-full flex-col gap-2">
+        <div className="flex w-full items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setDraft(emptyDraft(options.colonnes))}
+            disabled={nextSlot(draft) === 0}
+            className="mm-ghost min-h-11 flex-1 px-4 py-2.5 text-sm"
+          >
+            Tout effacer
+          </button>
+          <button type="button" onClick={shuffle} className="mm-ghost min-h-11 flex-1 px-4 py-2.5 text-sm">
+            Au hasard
+          </button>
+        </div>
         <button
           type="button"
           onClick={submit}
           disabled={disabled || !full}
-          className={`mm-neon flex-1 rounded-2xl px-5 py-3.5 text-base ${
+          className={`mm-neon min-h-13 w-full rounded-2xl px-5 py-3.5 text-base ${
             full && !disabled ? 'anim-pulse' : ''
           }`}
         >
@@ -229,9 +232,15 @@ export function CodeComposer({ options, disabled, onSubmit }: CodeComposerProps)
         </button>
       </div>
 
+      {/* Le mode d'emploi du clavier ne parle qu'à qui en a un ; au doigt, il
+          vole six lignes à un écran qui en manque déjà. La phrase qui compte —
+          un code scellé ne se modifie plus — reste, elle, pour tout le monde. */}
       <p className="text-center text-[11px]" style={{ color: 'var(--ink-lo)' }}>
-        Clavier : <b>1</b>–<b>{options.couleurs}</b> posent une couleur, <b>Retour arrière</b>{' '}
-        efface, <b>Entrée</b> scelle. Un code scellé ne se modifie plus.
+        <span className="hidden lg:inline">
+          Clavier : <b>1</b>–<b>{options.couleurs}</b> posent une couleur, <b>Retour arrière</b>{' '}
+          efface, <b>Entrée</b> scelle.{' '}
+        </span>
+        Un code scellé ne se modifie plus.
       </p>
     </motion.section>
   );
