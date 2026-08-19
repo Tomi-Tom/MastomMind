@@ -65,10 +65,21 @@ function adapt(url: string): SocketLike {
   return like;
 }
 
-/** Le navigateur exige un schéma WebSocket : `https` devient `wss`. */
+/**
+ * Le navigateur exige un schéma WebSocket : `https` devient `wss`.
+ *
+ * Et surtout : **une page servie en `https` impose `wss`, quoi que dise
+ * l'adresse configurée.** Le navigateur refuse d'ouvrir un canal en clair
+ * depuis une page sûre, et il le refuse à la construction : l'exception remonte
+ * au montage et l'application ne s'affiche pas du tout — écran noir, sans un
+ * mot. C'est ce qui s'est produit en production, `VITE_CHANNEL_URL` ayant été
+ * posée en `http://` sur un hôte qui sert pourtant en `https`. Une variable
+ * d'environnement mal écrite ne doit pas pouvoir éteindre le jeu.
+ */
 function absolute(base: string): string {
   const url = new URL(base);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  const pageSecurisee = globalThis.location?.protocol === 'https:';
+  url.protocol = pageSecurisee || url.protocol === 'https:' ? 'wss:' : 'ws:';
   url.pathname = CHANNEL_PATH;
   return url.toString();
 }
