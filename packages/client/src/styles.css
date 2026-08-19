@@ -399,12 +399,19 @@ textarea {
   cursor: not-allowed;
 }
 
-/** Retour au hub : présent, jamais concurrent. */
+/**
+ * Retour au hub : présent, jamais concurrent.
+ *
+ * Le plancher de 44 px est ce qui manquait — la sortie mesurait trente pixels
+ * de haut, et l'on rate une cible sur deux en dessous. Discret tient à la
+ * couleur et au poids, pas à la surface qu'on offre au pouce.
+ */
 .mm-hub {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.35rem 0.8rem;
+  min-height: 44px;
+  padding: 0.35rem 1rem;
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -448,8 +455,21 @@ textarea {
  * ce fichier ramène la durée à zéro sans rien casser, l'état final se suffisant
  * à lui-même.
  */
+/*
+ * L'écart d'un pouce sous le bouton, et il n'est pas décoratif.
+ *
+ * La signature se posait à **un pixel** sous « Ouvrir la table ». Tant que sa
+ * cible valait ses treize pixels de texte, cela ne se voyait pas ; dès qu'on
+ * lui a donné la zone que la règle demande, cette zone est montée dans le bas
+ * du bouton et lui a pris son tap. La loi dit « 44 px, **avec de l'espace
+ * autour** » : la seconde moitié de la phrase est celle-ci.
+ */
 .mm-sign {
-  margin: 0;
+  margin: 1.25rem 0 0;
+  /* Et la réserve du bas, que la barre du pouce paie déjà en jeu mais que
+     l'accueil ne payait pas : le crédit finissait la page sans un pixel
+     dessous, collé à la barre d'accueil du téléphone. */
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   font-family: var(--font-mono);
   font-size: 0.625rem;
   letter-spacing: 0.14em;
@@ -458,8 +478,23 @@ textarea {
 }
 
 .mm-sign-link {
+  position: relative;
   color: var(--ink-mid);
   text-decoration: none;
+}
+
+/*
+ * La zone du doigt, étendue sans que le nom grossisse.
+ *
+ * Treize pixels de haut : à la souris c'est une cible, au pouce c'est un
+ * hasard. On l'entoure de quatorze pixels au-dessus et au-dessous — le carré
+ * de 44 px de la règle — et le crédit garde son échelle, qui est ce qu'on lui
+ * demande : se voir sans rien disputer à la grille.
+ */
+.mm-sign-link::after {
+  content: '';
+  position: absolute;
+  inset: -0.95rem -0.6rem;
 }
 
 .mm-sign-name {
