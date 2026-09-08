@@ -127,3 +127,8 @@ au-delà de la partie.
 mode simultané, la pression du temps existe déjà — l'autre cherche pendant que
 vous réfléchissez — et un compte à rebours punirait la réflexion, qui est le
 jeu.
+
+(Vérifié : `TIMEOUT_OF` dans `packages/server/src/rooms.ts` n'arme aucune
+minuterie pour `'guess'`. Seules `compose` et `ready` — composer un code,
+enchaîner une manche — restent bornées à 60 s, pour qu'une table ne reste pas
+figée si un joueur s'absente.)

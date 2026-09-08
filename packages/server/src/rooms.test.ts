@@ -17,7 +17,6 @@ import type { GameEvent, SyncPayload } from '@mastommind/engine';
 import {
   COMPOSE_TIMEOUT_MS,
   DISCONNECT_GRACE_MS,
-  GUESS_TIMEOUT_MS,
   PERSIST_DEBOUNCE_MS,
   READY_TIMEOUT_MS,
   RoomError,
@@ -329,13 +328,14 @@ describe('minuteries', () => {
     expect(context.notices.some((entry) => /pas composé à temps/.test(entry.message))).toBe(true);
   });
 
-  it('consomme un essai pour qui n’a pas proposé à temps', () => {
+  it('ne joue jamais de proposition à ma place, même après une heure sans agir (H6)', () => {
     const context = playing();
     composeBoth(context);
-    vi.advanceTimersByTime(GUESS_TIMEOUT_MS + 100);
+    vi.advanceTimersByTime(60 * 60_000);
     const view = viewOf(context, 0);
-    expect(view.attemptsUsed).toEqual([1, 1]);
-    expect(view.myAttempts).toHaveLength(1);
+    expect(view.attemptsUsed).toEqual([0, 0]);
+    expect(view.myAttempts).toHaveLength(0);
+    expect(view.canGuess).toBe(true);
   });
 
   it('ne remet pas mon compte à rebours à zéro quand l’adversaire joue', () => {

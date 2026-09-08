@@ -59,16 +59,6 @@ import {
 export const COMPOSE_TIMEOUT_MS = 60_000;
 
 /**
- * Temps laissé pour proposer (R55).
- *
- * À l'expiration, le serveur joue une proposition **au hasard** pour le siège
- * en retard : l'essai est consommé, ce qui est le prix du silence. On ne joue
- * surtout pas un bon coup à sa place — le robot, lui, sait déduire, et
- * s'absenter deviendrait avantageux.
- */
-export const GUESS_TIMEOUT_MS = 60_000;
-
-/**
  * Temps laissé pour demander la manche suivante (R97).
  *
  * L'enchaînement veut deux `ready` (D16) ; sans échéance, un joueur qui va
@@ -160,9 +150,13 @@ function later(run: () => void, delay: number): NodeJS.Timeout {
 /** Ce que la table attend d'un siège ici et maintenant. */
 type Waiting = 'compose' | 'guess' | 'ready';
 
-const TIMEOUT_OF: Record<Waiting, number> = {
+/**
+ * Aucune échéance sur `'guess'` (H6) : la réflexion est le jeu — un compte à
+ * rebours sur un coup la punirait. `compose` et `ready` gardent la leur — ce
+ * ne sont pas des coups, et une table ne doit pas rester figée pour autant.
+ */
+const TIMEOUT_OF: Partial<Record<Waiting, number>> = {
   compose: COMPOSE_TIMEOUT_MS,
-  guess: GUESS_TIMEOUT_MS,
   ready: READY_TIMEOUT_MS,
 };
 
@@ -1044,9 +1038,12 @@ export class RoomManager {
         player.actionKey = key;
         player.actionLeft = null;
       }
-      const delay = player.actionLeft ?? TIMEOUT_OF[waiting];
+      if (waiting === 'guess') continue; // aucune échéance sur un coup (H6)
+      const timeout = TIMEOUT_OF[waiting];
+      if (timeout === undefined) continue; // compose/ready sont toujours définis ci-dessus
+      const delay = player.actionLeft ?? timeout;
       player.actionDeadline = Date.now() + delay;
-      player.actionDuration = TIMEOUT_OF[waiting];
+      player.actionDuration = timeout;
       player.actionTimer = later(() => this.onActionTimeout(room, player, waiting), delay);
     }
   }
@@ -1091,12 +1088,12 @@ export class RoomManager {
    * Le joueur n'a pas joué à temps.
    *
    * Le serveur agit à sa place plutôt que de laisser la table figée : un code
-   * au hasard s'il devait composer, une proposition au hasard s'il devait
-   * chercher — l'essai est consommé —, et le `ready` manquant s'il bloquait
+   * au hasard s'il devait composer, et le `ready` manquant s'il bloquait
    * l'enchaînement. Il ne joue jamais *bien* à sa place : s'absenter ne doit
-   * rien rapporter.
+   * rien rapporter. `'guess'` n'arrive plus jamais ici (H6) : `armTimers` ne
+   * l'arme pas, et le type de `waiting` l'interdit désormais.
    */
-  private onActionTimeout(room: Room, player: ServerPlayer, waiting: Waiting): void {
+  private onActionTimeout(room: Room, player: ServerPlayer, waiting: 'compose' | 'ready'): void {
     player.actionTimer = null;
     player.actionDeadline = null;
     player.actionDuration = null;
@@ -1120,17 +1117,6 @@ export class RoomManager {
           this.runAction(room, player.seat, {
             type: 'submit-code',
             code: randomCode(game.options, rng),
-          });
-          return;
-        case 'guess':
-          this.noticeAll(
-            room,
-            `${player.name} n’a pas proposé à temps : un essai au hasard est joué`,
-            'info',
-          );
-          this.runAction(room, player.seat, {
-            type: 'guess',
-            guess: randomCode(game.options, rng),
           });
           return;
         case 'ready':
