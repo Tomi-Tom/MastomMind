@@ -118,7 +118,10 @@ export function App() {
         un avis posé là recouvre le bouton « Proposer » à l'instant précis où le
         joueur en a besoin. En haut, ils ne masquent qu'un score déjà lu.
       */}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+      <div
+        className="pointer-events-none fixed inset-x-0 z-110 flex flex-col items-center gap-2 px-4"
+        style={{ top: 'var(--mm-bandeau-top, 1rem)' }}
+      >
         <Announcements />
         <Notices />
       </div>
