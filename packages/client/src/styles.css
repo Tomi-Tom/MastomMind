@@ -149,6 +149,19 @@ label {
   border-top: 1px solid var(--line-soft);
 }
 
+/**
+ * La barre d'action du salon.
+ *
+ * Même discipline que `.mm-barre` : ancrée en bas, safe-area comprise. Le
+ * bouton « Lancer le match » vivait dans le flux normal, 173 px sous le pli à
+ * 1280×800 derrière trois sections de réglages (audit, défaut #5) — il est
+ * désormais toujours visible, sans replier les réglages.
+ */
+.mm-barre-lobby {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgb(4 6 14 / 0), var(--color-night-950) 30%);
+}
+
 /** Le défilement des pistes reste dans sa bande, sans entraîner la page. */
 .mm-defile {
   overscroll-behavior: contain;
