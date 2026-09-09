@@ -187,6 +187,37 @@ label {
   .mm-glass {
     backdrop-filter: none;
   }
+
+  /* Le tableau des scores perd son padding vertical : le nom, le score et
+     les jetons de manche tiennent sur une hauteur de ligne, pas trois. */
+  .mm-deck .mm-glass:has(.tnum) {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+
+  /* La consigne (TaskStrip) devient une puce fine : elle se lit encore,
+     elle ne pousse plus 40 px de chrome au-dessus de la grille. */
+  .mm-marge-cotes > .flex.min-h-0.flex-1 > p[role='status'] {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    font-size: 0.75rem;
+  }
+
+  /* Les gouttières entre l'en-tête, la consigne et la grille : 0.75rem à
+     trois endroits coûtait 36 px à lui seul. */
+  main.mm-marge-cotes {
+    gap: 0.375rem;
+    padding-top: 0.375rem;
+  }
+
+  /* La barre de saisie en paysage : la palette de couleurs passe sur la
+     même ligne que les pions du brouillon (844 px de large, la place ne
+     manque pas à l'horizontale — elle manque à la verticale). */
+  .mm-barre .flex-col.gap-2 {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 }
 
 button,
