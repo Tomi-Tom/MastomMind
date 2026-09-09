@@ -17,7 +17,7 @@
  */
 
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 import { opponentOf, type GameView, type RoomView } from '@mastommind/engine';
 
@@ -109,7 +109,7 @@ export function Duel({ room }: { room: RoomView }) {
      * essai et finissait hors de vue. On proposait alors sans voir la grille,
      * ce qui est exactement ce qu'un jeu de déduction ne peut pas se permettre.
      */
-    <div className="mm-deck flex h-[100dvh] min-h-full flex-col">
+    <div className="mm-deck flex h-[100dvh] min-h-full flex-col" style={{ '--mm-bandeau-top': '6.5rem' } as CSSProperties}>
       <main className="mm-marge-cotes mx-auto flex min-h-0 w-[min(72rem,100%)] flex-1 flex-col gap-3 pt-3 sm:pt-5">
         <div className="flex shrink-0 flex-wrap items-start gap-3">
           <div className="min-w-[16rem] flex-1">
