@@ -50,6 +50,20 @@ export function pegsOf(mark: Mark, colonnes: number): PegKind[] {
   ];
 }
 
+export interface MarkCounts {
+  exact: number;
+  colour: number;
+  none: number;
+}
+
+/** Les trois comptes d'un marquage, bornés comme `pegsOf` (R32-R34). */
+export function markCounts(mark: Mark, colonnes: number): MarkCounts {
+  const columns = Math.max(0, colonnes);
+  const exact = Math.max(0, Math.min(columns, mark.exact));
+  const colour = Math.max(0, Math.min(columns - exact, mark.colour));
+  return { exact, colour, none: columns - exact - colour };
+}
+
 /** Accord en nombre, pour ne pas écrire « 1 pions ». */
 function plural(count: number, word: string): string {
   return `${String(count)} ${word}${count > 1 ? 's' : ''}`;
