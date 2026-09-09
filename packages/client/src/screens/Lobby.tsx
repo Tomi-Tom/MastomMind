@@ -82,7 +82,7 @@ export function Lobby({ room }: { room: RoomView }) {
         initial={{ y: 16, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={SPRING.panel}
-        className="mx-auto flex w-[min(56rem,100%)] flex-col gap-4"
+        className="mx-auto flex w-[min(56rem,100%)] flex-col gap-4 pb-24"
       >
         <header className="mm-glass flex flex-wrap items-center justify-between gap-4 rounded-[24px] p-5">
           <div>
@@ -185,23 +185,28 @@ export function Lobby({ room }: { room: RoomView }) {
           )}
         </section>
 
-        {isHost ? (
-          <button
-            type="button"
-            onClick={() => void startGame()}
-            disabled={!canStart}
-            className="mm-neon rounded-[20px] px-4 py-4 text-lg"
-          >
-            {canStart ? 'Lancer le match' : 'Il manque un joueur — invitez, ou posez un robot'}
-          </button>
-        ) : (
-          <p className="py-3 text-center text-sm" style={{ color: 'var(--ink-mid)' }}>
-            {canStart
-              ? 'Tout est prêt — l’hôte peut lancer le match.'
-              : 'En attente d’un second joueur…'}
-          </p>
-        )}
       </motion.main>
+
+      <div className="mm-barre-lobby fixed inset-x-0 bottom-0 z-40 flex justify-center p-3">
+        <div className="w-[min(56rem,100%)]">
+          {isHost ? (
+            <button
+              type="button"
+              onClick={() => void startGame()}
+              disabled={!canStart}
+              className="mm-neon w-full rounded-[20px] px-4 py-4 text-lg"
+            >
+              {canStart ? 'Lancer le match' : 'Il manque un joueur — invitez, ou posez un robot'}
+            </button>
+          ) : (
+            <p className="py-3 text-center text-sm" style={{ color: 'var(--ink-mid)' }}>
+              {canStart
+                ? 'Tout est prêt — l’hôte peut lancer le match.'
+                : 'En attente d’un second joueur…'}
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
