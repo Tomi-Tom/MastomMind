@@ -22,7 +22,7 @@ import { motion } from 'motion/react';
 import type { Mark } from '@mastommind/engine';
 
 import { SPRING } from '../anim/tokens.js';
-import { markSentence, pegsOf, type PegKind } from '../lib/duel.js';
+import { markCounts, markSentence, pegsOf, type PegKind } from '../lib/duel.js';
 
 export interface MarksProps {
   mark: Mark;
@@ -35,10 +35,17 @@ export interface MarksProps {
   delayMs?: number;
 }
 
-/** Diamètre d'une pastille selon sa nature, en pixels. */
+/**
+ * Diamètre d'une pastille selon sa nature, en pixels.
+ *
+ * `sm` était à 9 px et 5 px (audit, défaut #4) : la plus petite chose de
+ * l'écran portait l'information la plus importante. 18 px reste sous les 44
+ * px des cibles tactiles — ce ne sont pas des cibles — mais au-dessus du
+ * texte de corps le plus petit de la feuille de style (11px `.hud`).
+ */
 const PEG_PX: Record<'sm' | 'md', { peg: number; mute: number }> = {
-  sm: { peg: 9, mute: 5 },
-  md: { peg: 12, mute: 6 },
+  sm: { peg: 18, mute: 10 },
+  md: { peg: 22, mute: 12 },
 };
 
 /** Écart entre deux pastilles qui s'allument : elles se comptent une à une. */
@@ -74,6 +81,7 @@ function pegStyle(kind: PegKind, size: 'sm' | 'md') {
 export function Marks({ mark, colonnes, size = 'sm', animate = false, delayMs = 0 }: MarksProps) {
   const pegs = pegsOf(mark, colonnes);
   const sentence = markSentence(mark, colonnes);
+  const counts = markCounts(mark, colonnes);
   // Deux rangées, remplies de haut en bas puis de gauche à droite : la largeur
   // du bloc ne dépend que des colonnes, jamais du marquage. Une ligne à un seul
   // indice occupe donc la même place qu'une ligne pleine, et la grille ne
@@ -82,23 +90,28 @@ export function Marks({ mark, colonnes, size = 'sm', animate = false, delayMs = 
   const width = columns * (PEG_PX[size].peg + 4);
 
   return (
-    <span
-      className="grid grid-flow-col grid-rows-2 place-items-center gap-1"
-      style={{ width }}
-      role="img"
-      aria-label={sentence}
-      title={sentence}
-    >
-      {pegs.map((kind, index) => (
-        <motion.span
-          key={index}
-          className="block rounded-full"
-          style={pegStyle(kind, size)}
-          initial={animate ? { scale: 0, opacity: 0 } : false}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ ...SPRING.mark, delay: (delayMs + index * PEG_STEP_MS) / 1000 }}
-        />
-      ))}
+    <span className="flex items-center gap-1.5" role="img" aria-label={sentence} title={sentence}>
+      <span
+        className="grid grid-flow-col grid-rows-2 place-items-center gap-1"
+        style={{ width }}
+        aria-hidden="true"
+      >
+        {pegs.map((kind, index) => (
+          <motion.span
+            key={index}
+            className="block rounded-full"
+            style={pegStyle(kind, size)}
+            initial={animate ? { scale: 0, opacity: 0 } : false}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ ...SPRING.mark, delay: (delayMs + index * PEG_STEP_MS) / 1000 }}
+          />
+        ))}
+      </span>
+      <span className="tnum flex items-baseline gap-1 text-xs font-bold" aria-hidden="true">
+        <span style={{ color: 'var(--good)' }}>{counts.exact}</span>
+        <span style={{ color: 'var(--ink-lo)' }}>·</span>
+        <span style={{ color: 'var(--warn)' }}>{counts.colour}</span>
+      </span>
     </span>
   );
 }

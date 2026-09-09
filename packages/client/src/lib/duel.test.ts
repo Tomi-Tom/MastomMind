@@ -7,6 +7,7 @@ import {
   isDraftFull,
   isSpent,
   lastFilled,
+  markCounts,
   markSentence,
   matchReason,
   nextSlot,
@@ -48,6 +49,15 @@ describe('pastilles d’indice (R32, R33, R34)', () => {
     expect(sentence).toContain('1 mal placé');
     expect(sentence).not.toMatch(/colonne/i);
     expect(markSentence({ exact: 0, colour: 0 }, 4)).toContain('Aucune');
+  });
+});
+
+describe('markCounts (R32, R33, R34)', () => {
+  it('compte séparément bien placés et mal placés', () => {
+    expect(markCounts({ exact: 2, colour: 1 }, 4)).toEqual({ exact: 2, colour: 1, none: 1 });
+  });
+  it('ne dépasse jamais le nombre de colonnes, même sur une marque aberrante', () => {
+    expect(markCounts({ exact: 9, colour: 9 }, 4)).toEqual({ exact: 4, colour: 0, none: 0 });
   });
 });
 
