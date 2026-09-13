@@ -504,6 +504,16 @@ textarea {
   cursor: not-allowed;
 }
 
+/**
+ * Le pli des réglages.
+ *
+ * `list-style: none` seul ne suffit pas : WebKit dessine son triangle par un
+ * pseudo-élément propriétaire, qu'aucune règle standard n'atteint.
+ */
+summary::-webkit-details-marker {
+  display: none;
+}
+
 /* --- Sélecteur segmenté ---------------------------------------------- */
 
 .mm-seg {
