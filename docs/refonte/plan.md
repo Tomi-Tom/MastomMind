@@ -1786,7 +1786,7 @@ définitive.
 **Fichiers :**
 - Modifier : `MastomMind/packages/client/src/components/GuessRow.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('place le bloc de marquage avant la proposition dans l’ordre du DOM (lecture de gauche à droite : ce qu’on lit d’abord)', () => {
     render(<ul><GuessRow attempt={ATTEMPT} index={0} colonnes={4} /></ul>);
@@ -1797,11 +1797,11 @@ définitive.
     expect(rangIndex).toBeLessThan(propositionIndex);
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- GuessRow`
   Attendu : ÉCHEC — le marquage est aujourd'hui le dernier enfant (après la
   rainure), la proposition vient avant.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Réordonner les enfants JSX de `GuessRow` : rang, marquage (agrandi à la
   tâche 4, `size="md"` désormais par défaut dans l'historique), rainure,
   proposition — l'inverse de l'ordre actuel. Le marquage n'est plus une
@@ -1822,10 +1822,10 @@ définitive.
   -
   -  <Marks mark={attempt.mark} colonnes={colonnes} animate={latest} delayMs={verdictDelay} />
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Le verdict passe avant la proposition : c'est lui qu'on doit lire en premier"`
 
 ---
