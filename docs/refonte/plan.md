@@ -1051,17 +1051,17 @@ peut le référencer en dépendance `file:` ou git.
 - Modifier : `MastomMind/packages/client/src/screens/Home.tsx`
 - Modifier : `MastomMind/packages/client/src/screens/Duel.tsx` (coin haut droit, hors zone du pouce — `docs/mobile.md`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('affiche le bouton de son partagé sur l’accueil', () => {
     render(<Home initialCode="" />);
     expect(screen.getByRole('button', { name: /son/i })).toBeInTheDocument();
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- Home`
   Attendu : ÉCHEC — aucun bouton de son sur l'accueil actuel.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```diff
   -import { LienArcade } from '@tombp/arcade';
   +import { BoutonSon, LienArcade } from '@tombp/arcade';
@@ -1088,12 +1088,12 @@ peut le référencer en dépendance `file:` ou git.
        <ResignButton … />
      </div>
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
   Vérifier la cible tactile : `node scripts/audit-mobile.mjs http://localhost:5175 --clic "Ouvrir une table"`
   Attendu : point 2 (44 px) au vert.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Adopte le bouton de son partagé (localStorage:tombp.volume)"`
 
 ---

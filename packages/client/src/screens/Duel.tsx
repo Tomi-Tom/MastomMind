@@ -19,6 +19,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState, type CSSProperties } from 'react';
 
+import { BoutonSon } from '@tombp/arcade';
+
 import { opponentOf, type GameView, type RoomView } from '@mastommind/engine';
 
 import { colourLabel, prefersReducedMotion, SPRING } from '../anim/tokens.js';
@@ -115,6 +117,9 @@ export function Duel({ room }: { room: RoomView }) {
           <div className="min-w-[16rem] flex-1">
             <Scoreboard room={room} game={game} />
           </div>
+          {/* En haut à droite, à côté de l'abandon : c'est le seul coin de
+              l'écran de jeu qui ne soit pas sur le trajet du pouce. */}
+          <BoutonSon />
           <ResignButton
             asked={confirmResign}
             onAsk={() => setConfirmResign(true)}
