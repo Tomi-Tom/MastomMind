@@ -1715,7 +1715,7 @@ définitive.
 - Modifier : `MastomMind/packages/client/src/App.tsx`
 - Modifier : `MastomMind/packages/client/src/screens/Duel.tsx` (retire `--mm-bandeau-top`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('la bande d’annonce pousse le contenu au lieu de le recouvrir', () => {
     const { container } = render(<App />);
@@ -1726,11 +1726,11 @@ définitive.
     expect(racine?.className).not.toMatch(/\bfixed\b/);
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- App`
   Attendu : ÉCHEC — la structure actuelle (`fixed inset-x-0 top-4`) n'a pas
   de `data-app-shell` et le bandeau reste hors du flux.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```diff
   -  return (
   -    <div className="relative h-full">
@@ -1769,14 +1769,14 @@ définitive.
     min-height: 100dvh;
   }
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
   Commande : `node scripts/mesurer.mjs http://localhost:5175 --sonde bandeau-score`
   Attendu : `"aire": 0, "ok": true` — cette fois par construction (la bande
   n'est plus jamais superposée à rien, elle pousse), pas par un décalage
   numérique fragile.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "La bande d'annonce pousse le contenu au lieu de le recouvrir (structure, pas décalage)"`
 
 ---

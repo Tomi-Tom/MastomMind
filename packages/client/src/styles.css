@@ -127,6 +127,18 @@
   min-width: 0;
 }
 
+/**
+ * La coque de l'application : la bande d'annonce, puis l'écran.
+ *
+ * `100dvh` et non `100vh` : au téléphone, la barre d'adresse change la hauteur
+ * de la fenêtre en cours de partie, et `vh` continue de compter celle du
+ * départ (`docs/mobile.md`, « la hauteur qui change »). `#root` porte déjà
+ * `height: 100%`, mais seule la coque connaît le viewport réel.
+ */
+[data-app-shell] {
+  min-height: 100dvh;
+}
+
 html,
 body,
 #root {

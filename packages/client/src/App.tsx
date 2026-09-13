@@ -102,21 +102,26 @@ export function App() {
     );
 
   return (
-    <div className="relative h-full">
-      {screen}
+    /*
+      Deux rangées, et l'ordre est celui de la lecture : la bande d'annonce
+      d'abord, l'écran ensuite.
 
-      {/*
-        Annonces et avis descendent du même haut d'écran.
-        Les avis vivaient en bas ; depuis que la ligne de saisie y est ancrée,
-        un avis posé là recouvre le bouton « Proposer » à l'instant précis où le
-        joueur en a besoin. En haut, ils ne masquent qu'un score déjà lu.
-      */}
-      <div
-        className="pointer-events-none fixed inset-x-0 z-110 flex flex-col items-center gap-2 px-4"
-        style={{ top: 'var(--mm-bandeau-top, 1rem)' }}
-      >
-        <Announcements />
-        <Notices />
+      La bande vivait « par-dessus », à une distance du haut réglée en pixels
+      (`--mm-bandeau-top`) — 9 203 px² de recouvrement avec le tableau des
+      scores quand l'audit l'a mesurée, et une valeur juste seulement tant que
+      rien au-dessus ne change de taille. Dans le flux, elle **pousse** : le
+      recouvrement devient impossible à toute largeur, sans un seul nombre à
+      tenir à jour.
+
+      Les avis descendent du même haut d'écran. Ils vivaient en bas ; depuis que
+      la ligne de saisie y est ancrée, un avis posé là recouvre le bouton
+      « Proposer » à l'instant précis où le joueur en a besoin.
+    */
+    <div className="relative grid h-full grid-rows-[auto_1fr]" data-app-shell>
+      <Bandeau />
+
+      <div className="min-h-0" data-app-screen>
+        {screen}
       </div>
 
       <AnimatePresence>
@@ -134,6 +139,30 @@ export function App() {
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * La rangée du haut.
+ *
+ * Elle ne réserve sa marge que lorsqu'elle porte quelque chose : une bande
+ * vide qui garde ses douze pixels décalerait tout l'écran en permanence pour
+ * une annonce qui n'existe pas.
+ */
+function Bandeau() {
+  const announcements = useStore((state) => state.announcements);
+  const notices = useStore((state) => state.notices);
+  const vide = announcements.length === 0 && notices.length === 0;
+
+  return (
+    <div
+      className={`pointer-events-none z-110 flex flex-col items-center gap-2 px-4 ${
+        vide ? '' : 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-1'
+      }`}
+    >
+      <Announcements />
+      <Notices />
     </div>
   );
 }
