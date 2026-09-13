@@ -87,7 +87,7 @@ function SeatScore({
       transition={SPRING.badge}
       className="flex items-center gap-2.5 rounded-2xl px-3 py-1.5"
       style={{
-        background: `linear-gradient(100deg, ${seatWash(seat)} 0%, rgb(3 5 12 / 0.35) 70%)`,
+        background: `linear-gradient(100deg, ${seatWash(seat)} 0%, rgb(8 10 13 / 0.35) 70%)`,
         boxShadow: leader
           ? `inset 0 0 0 1.5px ${accent}, 0 0 22px -8px ${accent}`
           : mine
@@ -106,7 +106,7 @@ function SeatScore({
               key={pip}
               className="block h-1.5 w-4 rounded-full"
               animate={{
-                backgroundColor: pip < score ? accent : 'rgb(160 190 255 / 0.14)',
+                backgroundColor: pip < score ? accent : 'rgb(207 214 221 / 0.14)',
                 boxShadow: pip < score ? `0 0 8px -2px ${accent}` : `0 0 0 0 ${accent}`,
               }}
               transition={SPRING.badge}

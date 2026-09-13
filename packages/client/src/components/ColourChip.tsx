@@ -97,11 +97,11 @@ export function ColourChip({
     // halo, pour que la forme reste la première chose qu'on lise.
     background:
       paint === null
-        ? 'radial-gradient(120% 120% at 30% 22%, rgb(255 255 255 / 0.06), rgb(4 6 14 / 0.65))'
-        : `radial-gradient(120% 120% at 30% 22%, ${paint.glow}, rgb(4 6 14 / 0.72))`,
+        ? 'radial-gradient(120% 120% at 30% 22%, rgb(255 255 255 / 0.06), rgb(12 14 18 / 0.65))'
+        : `radial-gradient(120% 120% at 30% 22%, ${paint.glow}, rgb(12 14 18 / 0.72))`,
     boxShadow:
       paint === null
-        ? 'inset 0 1px 3px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(160 190 255 / 0.14)'
+        ? 'inset 0 1px 3px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(207 214 221 / 0.14)'
         : `inset 0 1px 3px rgb(0 0 0 / 0.5), inset 0 0 0 1px ${paint.hue}, 0 0 ${String(Math.round(px / 2))}px -2px ${paint.glow}`,
     opacity: dimmed ? 0.42 : 1,
     ...style,

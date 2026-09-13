@@ -66,15 +66,15 @@ function pegStyle(kind: PegKind, size: 'sm' | 'md') {
       width: peg,
       height: peg,
       // Creuse : c'est le vide au centre qui la distingue, pas sa teinte.
-      background: 'rgb(3 5 12 / 0.85)',
+      background: 'rgb(8 10 13 / 0.85)',
       boxShadow: 'inset 0 0 0 2px var(--warn), 0 0 7px -2px var(--warn)',
     };
   }
   return {
     width: mute,
     height: mute,
-    background: 'rgb(160 190 255 / 0.16)',
-    boxShadow: 'inset 0 0 0 1px rgb(160 190 255 / 0.12)',
+    background: 'rgb(207 214 221 / 0.16)',
+    boxShadow: 'inset 0 0 0 1px rgb(207 214 221 / 0.12)',
   };
 }
 

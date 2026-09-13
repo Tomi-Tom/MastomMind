@@ -64,7 +64,7 @@ export function RoundOver({ room, game, syncing, playerId }: RoundOverProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         className="absolute inset-0"
-        style={{ background: 'rgb(4 6 14 / 0.72)', backdropFilter: 'blur(6px)' }}
+        style={{ background: 'rgb(12 14 18 / 0.72)', backdropFilter: 'blur(6px)' }}
       />
 
       <motion.section
@@ -144,7 +144,7 @@ function FinDeMatch({
   }`;
 
   return (
-    <div className="fixed inset-0 z-90 overflow-auto" style={{ background: 'var(--color-night-950)' }}>
+    <div className="fixed inset-0 z-90 overflow-auto" style={{ background: 'var(--color-acier-950)' }}>
       <EcranFin
         id="TBP-004"
         verdict={verdict}
