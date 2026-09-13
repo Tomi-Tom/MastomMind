@@ -63,6 +63,22 @@ describe('GuessRow — le verdict (R32, R33, R34)', () => {
     expect(sentence).not.toMatch(/colonne/i);
   });
 
+  it('pose le marquage avant la proposition : c’est lui qu’on relit', () => {
+    const { ligne, pions, marquage } = rendre();
+    const position = (element: Element) => {
+      // `compareDocumentPosition` répond en masque de bits ; 4 = « suit ».
+      return (ligne.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_CONTAINED_BY) !== 0;
+    };
+    expect(position(marquage)).toBe(true);
+
+    const premierPion = pions[0] as HTMLElement;
+    // 2 = « précède » : le marquage vient avant le premier pion dans le DOM,
+    // donc à gauche de la proposition à l'écran.
+    expect(marquage.compareDocumentPosition(premierPion) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
   it('affiche le rang à partir de 1, alors que le moteur indexe à partir de 0 (R12)', () => {
     rendre();
     expect(screen.getByText('1', { ignore: HORS_DECORATION })).toBeInTheDocument();

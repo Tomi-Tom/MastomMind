@@ -14,7 +14,9 @@
  *  - **muet** : point minuscule et éteint.
  *
  * Le bloc est en outre séparé de la proposition par une rainure verticale : ce
- * qui est à gauche est ordonné, ce qui est à droite ne l'est pas.
+ * qui est d'un côté est ordonné, ce qui est de l'autre ne l'est pas. Depuis
+ * qu'il se lit en premier, le marquage est à gauche de la rainure et la
+ * proposition à droite.
  */
 
 import { motion } from 'motion/react';

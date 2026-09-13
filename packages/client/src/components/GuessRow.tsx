@@ -1,5 +1,11 @@
 /**
- * Une ligne d'historique : le rang, la proposition, le verdict.
+ * Une ligne d'historique : le rang, le verdict, la proposition.
+ *
+ * Cet ordre-là, et pas l'inverse. On relit une colonne d'essais pour une seule
+ * raison — chercher les lignes qui ont marqué — et le verdict vivait tout à
+ * droite, après quatre à six pions, donc au bout d'un balayage horizontal par
+ * ligne. Posé juste après le rang, il se lit en une seule descente de l'œil, et
+ * la proposition vient répondre à la question qu'il pose.
  *
  * La ligne se pose **pion par pion** dans le sens de la lecture, et le marquage
  * ne s'allume qu'ensuite (`PEG_MS` par pion, puis la temporisation de `Marks`).
@@ -9,6 +15,10 @@
  *
  * Le rang est affiché à partir de `1` alors que le moteur indexe à partir de
  * `0` (R12) : personne ne compte ses essais en commençant par zéro.
+ *
+ * La rainure change de sens mais pas de rôle : elle sépare toujours ce qui est
+ * ordonné — la proposition, colonne par colonne — de ce qui ne l'est pas — le
+ * marquage, deux nombres et rien d'autre (R33).
  */
 
 import { motion } from 'motion/react';
@@ -72,6 +82,15 @@ export function GuessRow({
         {index + 1}
       </span>
 
+      <Marks mark={attempt.mark} colonnes={colonnes} animate={latest} delayMs={verdictDelay} />
+
+      {/* Rainure : à droite l'ordre compte, à gauche il ne veut rien dire. */}
+      <span
+        aria-hidden="true"
+        className="mx-1 h-5 w-px shrink-0"
+        style={{ background: 'var(--line-soft)' }}
+      />
+
       <span className="flex gap-1">
         {attempt.guess.map((colour, column) => (
           <motion.span
@@ -89,15 +108,6 @@ export function GuessRow({
           </motion.span>
         ))}
       </span>
-
-      {/* Rainure : à gauche l'ordre compte, à droite il ne veut rien dire. */}
-      <span
-        aria-hidden="true"
-        className="mx-1 ml-auto h-5 w-px shrink-0"
-        style={{ background: 'var(--line-soft)' }}
-      />
-
-      <Marks mark={attempt.mark} colonnes={colonnes} animate={latest} delayMs={verdictDelay} />
     </motion.li>
   );
 }
