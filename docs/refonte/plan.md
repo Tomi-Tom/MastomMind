@@ -875,7 +875,7 @@ proposition, ce que R33 interdit absolument.
 - Test additionnel (branche 1B seulement, voir tâche 1 étape 5) : le footer
   d'avertissement du délai de 60 s dans `Lobby.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   // packages/client/src/components/GuessRow.test.tsx
   import { render, screen } from '@testing-library/react';
@@ -930,14 +930,14 @@ proposition, ce que R33 interdit absolument.
     });
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- GuessRow`
   Attendu : ÉCHEC — `Unable to find an accessible element with the role
   "listitem"` (le composant rend un `<motion.li>` hors de tout `<ul>` dans le
   test précédent, ou — selon la version de `motion` — un rôle non résolu tant
   que le test ne l'entoure pas d'un `<ul>` ; l'échec attendu confirme surtout
   que la suite n'existait pas).
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Le composant `GuessRow` existant satisfait déjà cette structure — c'est
   exactement ce que l'audit signalait comme non prouvé, pas comme faux. Aucun
   changement de production n'est donc nécessaire ici : c'est le test qui
@@ -975,13 +975,13 @@ proposition, ce que R33 interdit absolument.
     });
   });
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : `56 passed` (52 + 3 `GuessRow` + 1 `Lobby`, branche 1B) ou
   `55 passed` (branche 1A, sans le test `Lobby`).
   Puis à la racine : `npm run test` — même total, plus engine (146) et
   server (53).
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Premier test de rendu : l'indice n'est jamais posé sur une colonne (R33)"`
 
 ---
