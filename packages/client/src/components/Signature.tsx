@@ -1,7 +1,7 @@
 /**
  * La signature de l'auteur.
  *
- * Elle suit exactement la discipline de `BackToHub` : une étiquette de coin,
+ * Elle suit exactement la discipline de `LienArcade` : une étiquette de coin,
  * discrète, qui ne dispute jamais l'attention à une action de jeu. Elle se pose
  * donc aux deux mêmes moments — l'accueil et la fin d'un match — et jamais
  * pendant qu'on déduit un code.
