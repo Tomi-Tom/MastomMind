@@ -1008,7 +1008,7 @@ peut le référencer en dépendance `file:` ou git.
 - Modifier : `MastomMind/packages/client/src/screens/Home.tsx:59`
 - Modifier : `MastomMind/packages/client/src/App.tsx:129` (bloc `over`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   // packages/client/src/screens/Home.test.tsx
   import { render, screen } from '@testing-library/react';
@@ -1023,11 +1023,11 @@ peut le référencer en dépendance `file:` ou git.
     });
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- Home`
   Attendu : ÉCHEC — le lien actuel pointe vers `https://arcade.tombp.fr` sans
   fragment de cartouche.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```bash
   npm install --workspace @mastommind/client @tombp/arcade@file:../../../hub/packages/arcade
   ```
@@ -1037,10 +1037,10 @@ peut le référencer en dépendance `file:` ou git.
   ```
   Remplacer chaque `<BackToHub />` (dans `Home.tsx:59` et `App.tsx:129`) par
   `<LienArcade id="TBP-004" />`. Supprimer `BackToHub.tsx`.
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent, un de plus qu'à la tâche précédente.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Adopte <LienArcade> du paquet commun, retire BackToHub"`
 
 ---

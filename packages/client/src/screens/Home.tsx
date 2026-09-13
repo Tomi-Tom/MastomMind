@@ -15,8 +15,9 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { DEFAULT_OPTIONS } from '@mastommind/engine';
 
+import { LienArcade } from '@tombp/arcade';
+
 import { colourOf, SPRING } from '../anim/tokens.js';
-import { BackToHub } from '../components/BackToHub.js';
 import { ColourChip } from '../components/ColourChip.js';
 import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
@@ -56,7 +57,7 @@ export function Home({ initialCode }: { initialCode: string }) {
       >
         <div className="flex items-start justify-between gap-4">
           <span className="hud">Console de décryptage</span>
-          <BackToHub />
+          <LienArcade id="TBP-004" />
         </div>
 
         <h1 className="mt-4 font-mono text-[2.5rem] leading-none font-bold tracking-tight">

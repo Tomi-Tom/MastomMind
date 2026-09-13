@@ -10,6 +10,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { LienArcade } from '@tombp/arcade';
+
 import type { NoticePayload, SyncPayload } from '@mastommind/engine';
 
 import {
@@ -19,7 +21,6 @@ import {
   REDUCED_TEMPO,
   SPRING,
 } from './anim/tokens.js';
-import { BackToHub } from './components/BackToHub.js';
 import { Signature } from './components/Signature.js';
 import { joinTable } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
@@ -129,7 +130,7 @@ export function App() {
       {over && (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-100 flex justify-center">
           <div className="pointer-events-auto anim-rise flex flex-col items-center gap-2">
-            <BackToHub />
+            <LienArcade id="TBP-004" />
             <Signature />
           </div>
         </div>
