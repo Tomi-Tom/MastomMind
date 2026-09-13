@@ -1576,7 +1576,7 @@ raisonnable par proposition.
 - Modifier : `MastomMind/packages/client/src/styles.css:1-30`
 - Modifier : `MastomMind/packages/client/src/anim/tokens.ts` (aucune référence de police à changer — confirmé par grep, la police vit entièrement en CSS)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```ts
   // packages/client/src/lib/polices.test.ts
   import { readFileSync } from 'node:fs';
@@ -1597,11 +1597,11 @@ raisonnable par proposition.
     });
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- polices`
   Attendu : ÉCHEC — le fichier importe encore `@fontsource/jetbrains-mono` et
   `@fontsource-variable/outfit`.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```bash
   npm uninstall --workspace @mastommind/client @fontsource/jetbrains-mono @fontsource-variable/outfit
   npm install --workspace @mastommind/client @fontsource/space-mono @fontsource-variable/inter-tight @fontsource/oswald
@@ -1640,7 +1640,7 @@ raisonnable par proposition.
     text-transform: uppercase;
   }
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
   Commande : `npm run build -w @mastommind/client` puis
@@ -1648,7 +1648,7 @@ raisonnable par proposition.
   Attendu : aucun fichier hors plage `latin` (vérifier qu'aucun `-cyrillic-`,
   `-greek-`, `-vietnamese-` n'apparaît — contrairement à l'état constaté par
   l'audit sur les anciennes polices).
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Typographie 'salle d'écoute' : Space Mono, Inter Tight, Oswald — latin seulement"`
 
 ---

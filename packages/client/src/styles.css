@@ -1,8 +1,19 @@
 @import 'tailwindcss';
 
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/700.css';
-@import '@fontsource-variable/outfit';
+/* Les trois voix de la salle d'écoute, en sous-ensemble latin seulement :
+   `@fontsource` sert un fichier par plage Unicode, et importer la feuille
+   complète embarquerait le cyrillique, le grec et le vietnamien dans le
+   paquet d'un jeu francophone. `lib/polices.test.ts` le vérifie.
+
+   Space Mono pour les chiffres et les codes — une machine à écrire de bureau
+   d'écoute, pas un terminal ; Inter Tight pour le texte courant, étroite comme
+   une notice technique ; Oswald pour les libellés sérigraphiés sur le châssis.
+   */
+@import '@fontsource/space-mono/latin-400.css';
+@import '@fontsource/space-mono/latin-700.css';
+@import '@fontsource/inter-tight/latin-400.css';
+@import '@fontsource/inter-tight/latin-600.css';
+@import '@fontsource/oswald/latin-600.css';
 
 /* Le cadre commun de la collection. Il n'écrit aucune couleur : les quatre
    variables du `:root` ci-dessous lui donnent celles de MastomMind. */
@@ -40,8 +51,10 @@
  */
 
 @theme {
-  --font-sans: 'Outfit Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-sans: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+  /** Les libellés sérigraphiés sur le châssis — capitales étroites, espacées. */
+  --font-plaque: 'Oswald', ui-sans-serif, system-ui, sans-serif;
 
   /* L'acier brossé, du plus profond au plus éclairé. Gris tirant sur le vert,
      jamais bleu : le bleu appartenait au tableau de bord d'avant. */
@@ -285,13 +298,24 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/** Micro-étiquette de tableau de bord : petite, espacée, en capitales. */
+/**
+ * Le libellé sérigraphié sur le châssis.
+ *
+ * Petit, espacé, en capitales : ce qu'on lit une fois puis qu'on reconnaît de
+ * loin. Oswald est étroite, donc l'espacement ne coûte pas de largeur — et
+ * c'est exactement ce qu'une plaque gravée fait.
+ */
+.mm-plaque,
 .hud {
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-family: var(--font-plaque);
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.hud {
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
   color: var(--ink-lo);
 }
 
