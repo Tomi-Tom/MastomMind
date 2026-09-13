@@ -1169,7 +1169,7 @@ suivante ») n'est pas concernée — ce n'est pas un écran de fin de partie.
 **Fichiers :**
 - Modifier : `MastomMind/packages/client/src/components/RoundOver.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('propose REJOUER · L’ARCADE · PARTAGER à la fin du match, sans perdre le bilan des codes', () => {
     // fixture game/room avec phase: 'match-over', winner: 0 …
@@ -1181,11 +1181,11 @@ suivante ») n'est pas concernée — ce n'est pas un écran de fin de partie.
     expect(screen.getByText(/l.?a trouvé en/i)).toBeInTheDocument();
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- RoundOver`
   Attendu : ÉCHEC — le bouton actuel dit « Revanche — retour au salon », pas
   « Rejouer », et rien ne dit « Partager ».
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```diff
   -import { leaveTable, ready, rematch } from '../lib/actions.js';
   +import { PiedFinType } from '@tombp/arcade';
@@ -1218,10 +1218,10 @@ suivante ») n'est pas concernée — ce n'est pas un écran de fin de partie.
   +    />
      ) : ( …
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Adopte le pied d'écran de fin type sur le match, garde le bilan des codes intact"`
 
 ---

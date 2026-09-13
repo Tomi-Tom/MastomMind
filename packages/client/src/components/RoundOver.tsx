@@ -12,8 +12,16 @@
  *
  * Une manche nulle ne consomme rien et se rejoue (R94, D9) : le dire ici évite
  * de croire que le score s'est perdu.
+ *
+ * La fin de **match** passe par `<EcranFin>` du cadre commun : verdict,
+ * chiffre, trois lignes, puis REJOUER · ARCADE · PARTAGER dans cet ordre, le
+ * même dans les onze jeux. Le bilan des deux codes, lui, est du contenu propre
+ * à MastomMind : il vit dans les enfants libres du gabarit, exactement où le
+ * paquet le prévoit. La fin de **manche** n'est pas une fin de partie et ne
+ * change pas.
  */
 
+import { EcranFin } from '@tombp/arcade';
 import { motion } from 'motion/react';
 
 import { opponentOf, type GameView, type RoomView } from '@mastommind/engine';
@@ -40,13 +48,10 @@ export function RoundOver({ room, game, syncing, playerId }: RoundOverProps) {
   const accent = winner === null ? 'var(--ink-mid)' : seatAccent(winner);
   const mine = winner !== null && winner === game.seat;
 
-  const title = over
-    ? winner === null
-      ? 'Match nul'
-      : mine
-        ? 'Vous emportez le match'
-        : `${nameAtSeat(room, winner)} emporte le match`
-    : winner === null
+  if (over) return <FinDeMatch room={room} game={game} isHost={isHost} mine={mine} />;
+
+  const title =
+    winner === null
       ? `Manche ${String(game.round)} nulle`
       : mine
         ? `Vous prenez la manche ${String(game.round)}`
@@ -73,79 +78,117 @@ export function RoundOver({ room, game, syncing, playerId }: RoundOverProps) {
         aria-label={title}
       >
         <header className="flex flex-col items-center gap-1.5 text-center">
-          <span className="hud">{over ? 'Fin du match' : `Fin de la manche ${String(game.round)}`}</span>
+          <span className="hud">{`Fin de la manche ${String(game.round)}`}</span>
           <h2 className="font-mono text-2xl font-bold" style={{ color: accent }}>
             {title}
           </h2>
           <p className="text-sm" style={{ color: 'var(--ink-mid)' }}>
-            {over
-              ? matchReason(game, winner === null ? '' : nameAtSeat(room, winner))
-              : roundReason(game, winner === null ? '' : nameAtSeat(room, winner))}
+            {roundReason(game, winner === null ? '' : nameAtSeat(room, winner))}
           </p>
-          {over && (
-            <p className="tnum text-sm font-bold" style={{ color: 'var(--ink-mid)' }}>
-              {game.scores.join(' — ')}
-            </p>
-          )}
         </header>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {game.codes.map((code, seat) => (
-            <CodeReveal
-              key={seat}
-              code={code}
-              label={`Code de ${nameAtSeat(room, seat)}`}
-              seat={seat}
-              colonnes={game.options.colonnes}
-              // Le code composé par `seat` est celui que son adversaire cherchait.
-              hunter={nameAtSeat(room, opponentOf(seat))}
-              attempts={game.crackedIn[opponentOf(seat)] ?? null}
-            />
-          ))}
-        </div>
+        <BilanDesCodes room={room} game={game} />
 
-        {over ? (
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {isHost ? (
-              <button
-                type="button"
-                onClick={() => void rematch()}
-                disabled={room.status !== 'finished'}
-                className="mm-neon flex-1 rounded-2xl px-5 py-3.5 text-base"
-              >
-                Revanche — retour au salon
-              </button>
-            ) : (
-              <p className="flex-1 text-center text-sm" style={{ color: 'var(--ink-mid)' }}>
-                L’hôte peut relancer une table depuis le salon.
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={() => void leaveTable()}
-              className="mm-ghost px-4 py-3 text-sm"
-            >
-              Quitter la table
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void ready()}
-              disabled={!game.canReady || syncing}
-              className={`mm-neon w-full rounded-2xl px-5 py-3.5 text-base ${
-                game.canReady && !syncing ? 'anim-pulse' : ''
-              }`}
-            >
-              {game.canReady ? 'Manche suivante' : 'En attente de votre adversaire…'}
-            </button>
-            <p className="hud">
-              {game.ready.map((flag, seat) => `${nameAtSeat(room, seat)} ${flag ? '✓' : '…'}`).join('   ')}
-            </p>
-          </div>
-        )}
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void ready()}
+            disabled={!game.canReady || syncing}
+            className={`mm-neon w-full rounded-2xl px-5 py-3.5 text-base ${
+              game.canReady && !syncing ? 'anim-pulse' : ''
+            }`}
+          >
+            {game.canReady ? 'Manche suivante' : 'En attente de votre adversaire…'}
+          </button>
+          <p className="hud">
+            {game.ready.map((flag, seat) => `${nameAtSeat(room, seat)} ${flag ? '✓' : '…'}`).join('   ')}
+          </p>
+        </div>
       </motion.section>
+    </div>
+  );
+}
+
+/**
+ * La fin de match, sur le gabarit commun.
+ *
+ * Le verdict, le score et trois lignes viennent du paquet ; dessous, le bilan
+ * des deux codes reste ce qu'il était — c'est le seul moment où ils sont
+ * publics (R101), et l'audit le protège. Puis REJOUER · ARCADE · PARTAGER,
+ * toujours dans cet ordre, la porte d'entrée du jeu suivant.
+ *
+ * Trois écarts forcés par l'API réelle du paquet, notés ici plutôt que subis :
+ * `<EcranFin>` n'a ni bouton désactivable ni ligne d'explication. « Rejouer »
+ * disparaît donc pour qui ne peut pas relancer — l'invité, ou l'hôte tant que
+ * le serveur n'a pas clos la table — et la phrase qui le dit descend dans le
+ * contenu libre, au-dessus des codes.
+ */
+function FinDeMatch({
+  room,
+  game,
+  isHost,
+  mine,
+}: {
+  room: RoomView;
+  game: GameView;
+  isHost: boolean;
+  mine: boolean;
+}) {
+  const winner = game.winner;
+  const peutRelancer = isHost && room.status === 'finished';
+
+  const verdict = winner === null ? 'MATCH NUL' : mine ? 'GAGNÉ' : 'PERDU';
+  const mode = game.options.mode === 'simultane' ? 'Duel simultané' : 'Duel alterné';
+  const manches = `${String(game.target)} manche${game.target > 1 ? 's' : ''} gagnante${
+    game.target > 1 ? 's' : ''
+  }`;
+
+  return (
+    <div className="fixed inset-0 z-90 overflow-auto" style={{ background: 'var(--color-night-950)' }}>
+      <EcranFin
+        id="TBP-004"
+        verdict={verdict}
+        chiffre={game.scores.join(' — ')}
+        lignes={[
+          matchReason(game, winner === null ? '' : nameAtSeat(room, winner)),
+          `${mode}, ${manches}`,
+          `Code de ${String(game.options.colonnes)} colonnes, ${String(game.options.couleurs)} couleurs, ${String(game.options.essais)} essais`,
+        ]}
+        surRejouer={peutRelancer ? () => void rematch() : undefined}
+        actions={[{ libelle: 'QUITTER LA TABLE', surClic: () => void leaveTable() }]}
+      >
+        {!peutRelancer && (
+          <p className="mb-4 text-center text-sm" style={{ color: 'var(--ink-mid)' }}>
+            L’hôte peut relancer une table depuis le salon.
+          </p>
+        )}
+        <BilanDesCodes room={room} game={game} />
+      </EcranFin>
+    </div>
+  );
+}
+
+/**
+ * Les deux codes, côte à côte, et ce que chacun en a fait.
+ *
+ * Il sert la fin de manche et la fin de match : c'est le même bilan, et le
+ * dupliquer serait le meilleur moyen d'en corriger un seul.
+ */
+function BilanDesCodes({ room, game }: { room: RoomView; game: GameView }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {game.codes.map((code, seat) => (
+        <CodeReveal
+          key={seat}
+          code={code}
+          label={`Code de ${nameAtSeat(room, seat)}`}
+          seat={seat}
+          colonnes={game.options.colonnes}
+          // Le code composé par `seat` est celui que son adversaire cherchait.
+          hunter={nameAtSeat(room, opponentOf(seat))}
+          attempts={game.crackedIn[opponentOf(seat)] ?? null}
+        />
+      ))}
     </div>
   );
 }
