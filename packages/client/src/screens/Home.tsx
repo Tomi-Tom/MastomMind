@@ -15,7 +15,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { DEFAULT_OPTIONS } from '@mastommind/engine';
 
-import { LienArcade } from '@tombp/arcade';
+import { BoutonSon, LienArcade } from '@tombp/arcade';
 
 import { colourOf, SPRING } from '../anim/tokens.js';
 import { ColourChip } from '../components/ColourChip.js';
@@ -57,7 +57,15 @@ export function Home({ initialCode }: { initialCode: string }) {
       >
         <div className="flex items-start justify-between gap-4">
           <span className="hud">Console de décryptage</span>
-          <LienArcade id="TBP-004" />
+          {/* Le son à droite du retour, jamais en bas : le paquet pose la règle
+              une fois pour les onze jeux (`docs/mobile.md`, la zone du pouce).
+              `shrink-0` n'est pas décoratif : `.arcade-son-bouton` porte une
+              largeur de 44 px sans `flex-shrink: 0`, et dans cette rangée
+              serrée le bouton tombait à 36 px de large à 390 px de fenêtre. */}
+          <div className="flex shrink-0 items-center gap-2">
+            <BoutonSon className="shrink-0" />
+            <LienArcade id="TBP-004" />
+          </div>
         </div>
 
         <h1 className="mt-4 font-mono text-[2.5rem] leading-none font-bold tracking-tight">
