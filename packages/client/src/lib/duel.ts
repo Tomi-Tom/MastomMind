@@ -239,6 +239,22 @@ export function seatWash(seat: number): string {
 }
 
 /**
+ * Le point qui s'allume sur l'onglet qu'on ne regarde pas.
+ *
+ * Au téléphone, les deux pistes ne tiennent pas côte à côte et l'une est
+ * forcément cachée. Sans ce signal, la moitié de la tension du mode simultané
+ * disparaîtrait avec elle : on ne saurait plus que l'adversaire avance.
+ *
+ * `null` veut dire « rien ne vient de se jouer » : aucun point.
+ */
+export function otherTrackHasActivity(
+  beat: { lastEventSeat: number | null },
+  mySeat: number,
+): boolean {
+  return beat.lastEventSeat !== null && beat.lastEventSeat !== mySeat;
+}
+
+/**
  * Le résultat d'une manche, dit en une phrase.
  *
  * Les deux modes ne se gagnent pas de la même façon — le premier qui trouve en

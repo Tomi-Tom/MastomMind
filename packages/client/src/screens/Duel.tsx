@@ -17,7 +17,7 @@
  */
 
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { BoutonSon } from '@tombp/arcade';
 
@@ -31,9 +31,9 @@ import { GuessComposer, GuessGrid } from '../components/GuessGrid.js';
 import { RoundOver } from '../components/RoundOver.js';
 import { Scoreboard } from '../components/Scoreboard.js';
 import { guess, resign, submitCode } from '../lib/actions.js';
-import { outcomeOf, seatAccent, taskOf, type Task } from '../lib/duel.js';
+import { otherTrackHasActivity, outcomeOf, seatAccent, taskOf, type Task } from '../lib/duel.js';
 import { deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
-import { useCompact } from '../lib/viewport.js';
+import { useCompact, useTabbedTracks } from '../lib/viewport.js';
 
 export function Duel({ room }: { room: RoomView }) {
   const game = useStore((state) => state.game);
@@ -45,6 +45,8 @@ export function Duel({ room }: { room: RoomView }) {
   const [confirmResign, setConfirmResign] = useState(false);
   // Étroit : la ligne de saisie descend dans la barre du bas (voir viewport.ts).
   const compact = useCompact();
+  // Plus étroit encore : les deux pistes ne tiennent plus côte à côte.
+  const enOnglets = useTabbedTracks();
 
   // La table peut être « en partie » une fraction de seconde avant que la vue
   // n'arrive : on ne montre pas une grille vide, on dit qu'on attend.
@@ -153,7 +155,11 @@ export function Duel({ room }: { room: RoomView }) {
           // un téléphone couché ont tous deux la largeur de poser les deux
           // pistes côte à côte, et c'est là que se joue la tension du mode
           // simultané — voir l'en-tête de ce fichier.
-          <div className="grid items-start gap-4 md:grid-cols-2">
+          <PistesOuOnglets
+            enOnglets={enOnglets}
+            adversaireActif={otherTrackHasActivity({ lastEventSeat: shot?.seat ?? null }, me)}
+            foeName={foeName}
+            mienne={
             <GuessGrid
               seat={me}
               title={`Vous cherchez le code de ${foeName}`}
@@ -193,7 +199,8 @@ export function Duel({ room }: { room: RoomView }) {
                 />
               }
             />
-
+            }
+            sienne={
             <GuessGrid
               seat={foe}
               title={`${foeName} cherche votre code`}
@@ -218,7 +225,8 @@ export function Duel({ room }: { room: RoomView }) {
                 />
               }
             />
-          </div>
+            }
+          />
         )}
         </div>
 
@@ -503,6 +511,82 @@ function MyCode({ code }: { code: number[] }) {
           />
         ))}
       </span>
+    </div>
+  );
+}
+
+/**
+ * Les deux pistes : côte à côte, ou en onglets.
+ *
+ * Au-dessus de 768 px, elles se lisent ensemble — c'est toute la tension du
+ * mode simultané, on voit l'adversaire avancer sur son propre code au moment
+ * où il avance (R105, D14). En dessous, elles ne tiennent plus : deux pistes
+ * empilées donnaient une ligne et demie d'historique chacune, et l'on jouait
+ * sans voir le sien, ce qu'un jeu de déduction ne peut pas se permettre.
+ *
+ * Un onglet cache donc l'autre, et la tension revient par un point : quand
+ * l'adversaire vient de proposer et qu'on ne le regarde pas, l'onglet « Lui »
+ * s'allume. C'est le minimum honnête — on ne montre pas *ce* qu'il a joué,
+ * seulement qu'il a joué, ce que l'écran large montrait déjà.
+ */
+function PistesOuOnglets({
+  enOnglets,
+  adversaireActif,
+  foeName,
+  mienne,
+  sienne,
+}: {
+  enOnglets: boolean;
+  adversaireActif: boolean;
+  foeName: string;
+  mienne: ReactNode;
+  sienne: ReactNode;
+}) {
+  const [onglet, setOnglet] = useState<'moi' | 'lui'>('moi');
+
+  if (!enOnglets) {
+    // Deux colonnes dès 768 px et non 1024 : une tablette en portrait et un
+    // téléphone couché ont tous deux la largeur de poser les deux pistes côte
+    // à côte, et c'est là que se joue la tension du mode simultané.
+    return (
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {mienne}
+        {sienne}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-col gap-2">
+      <div className="mm-seg shrink-0" role="tablist" aria-label="Les deux pistes">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={onglet === 'moi'}
+          onClick={() => setOnglet('moi')}
+          className="mm-seg-item"
+        >
+          Vous
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={onglet === 'lui'}
+          onClick={() => setOnglet('lui')}
+          className="mm-seg-item relative"
+        >
+          {foeName}
+          {adversaireActif && onglet !== 'lui' && (
+            <span
+              aria-hidden="true"
+              className="anim-pulse absolute top-1 right-1 size-2 rounded-full"
+              style={{ background: 'var(--neon)' }}
+            />
+          )}
+        </button>
+      </div>
+
+      <div className="min-h-0">{onglet === 'moi' ? mienne : sienne}</div>
     </div>
   );
 }

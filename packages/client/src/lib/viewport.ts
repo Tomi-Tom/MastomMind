@@ -19,23 +19,43 @@ import { useEffect, useState } from 'react';
 
 const NARROW = '(max-width: 1023px)';
 
-function read(): boolean {
+/**
+ * Le second seuil, celui des pistes.
+ *
+ * `767px`, exactement le `md:` de la feuille de style, parce que c'est lui qui
+ * décide si les deux pistes tiennent côte à côte. Il ne se confond pas avec
+ * `NARROW` : un téléphone couché (844 px) descend la ligne de saisie dans la
+ * barre du pouce **et** garde ses deux colonnes — la tension du mode simultané
+ * tient à les voir ensemble, on ne la sacrifie pas tant que la largeur existe.
+ */
+const TABBED = '(max-width: 767px)';
+
+function lire(requete: string): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia(NARROW).matches;
+  return window.matchMedia(requete).matches;
 }
 
-/** Vrai quand l'écran est trop étroit pour poser les deux pistes côte à côte. */
-export function useCompact(): boolean {
-  const [compact, setCompact] = useState(read);
+function useMedia(requete: string): boolean {
+  const [actif, setActif] = useState(() => lire(requete));
 
   useEffect(() => {
-    const query = window.matchMedia(NARROW);
-    const onChange = () => setCompact(query.matches);
+    const query = window.matchMedia(requete);
+    const onChange = () => setActif(query.matches);
     query.addEventListener('change', onChange);
     // La rotation du téléphone se voit ici : on relit une fois à l'abonnement.
     onChange();
     return () => query.removeEventListener('change', onChange);
-  }, []);
+  }, [requete]);
 
-  return compact;
+  return actif;
+}
+
+/** Vrai quand la ligne de saisie doit descendre dans la barre du pouce. */
+export function useCompact(): boolean {
+  return useMedia(NARROW);
+}
+
+/** Vrai quand les deux pistes ne tiennent plus côte à côte : on les met en onglets. */
+export function useTabbedTracks(): boolean {
+  return useMedia(TABBED);
 }

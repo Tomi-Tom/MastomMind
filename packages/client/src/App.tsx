@@ -157,6 +157,7 @@ function Bandeau() {
 
   return (
     <div
+      data-app-bande
       className={`pointer-events-none z-110 flex flex-col items-center gap-2 px-4 ${
         vide ? '' : 'pt-[max(0.75rem,env(safe-area-inset-top))] pb-1'
       }`}

@@ -1838,7 +1838,7 @@ Remplace le correctif de compaction de la tâche 6.
 - Modifier : `MastomMind/packages/client/src/screens/Duel.tsx`
 - Modifier : `MastomMind/packages/client/src/lib/viewport.ts` (nouveau hook `useTabbedTracks`, ou extension de `useCompact`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```ts
   // packages/client/src/lib/duel.test.ts, ajout
   it('l’onglet inactif porte un indicateur quand l’adversaire vient de jouer (état pur, pas de DOM)', () => {
@@ -1846,10 +1846,10 @@ Remplace le correctif de compaction de la tâche 6.
     expect(otherTrackHasActivity({ lastEventSeat: 0 }, 0)).toBe(false);
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- duel.test`
   Attendu : ÉCHEC — `otherTrackHasActivity is not a function`.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Dans `lib/duel.ts` :
   ```ts
   /** Le point qui clignote sur l'onglet inactif : l'adversaire vient de jouer. */
@@ -1908,13 +1908,13 @@ Remplace le correctif de compaction de la tâche 6.
   puisqu'il n'y a plus qu'une piste visible à la fois) : garder uniquement
   `.mm-secondaire { display: none }` en paysage court, retirer les quatre
   autres règles ajoutées à la tâche 6.
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
   Commande : `node scripts/mesurer.mjs http://localhost:5175 --sonde paysage-grille --viewport 844x390`
   Attendu : `"hauteur"` nettement supérieure à la tâche 6 (une seule piste
   occupe tout l'espace disponible).
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Deux onglets Vous/Lui au téléphone : on voit enfin son propre historique"`
 
 ---
