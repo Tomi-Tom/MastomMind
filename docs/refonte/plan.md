@@ -1232,17 +1232,17 @@ suivante ») n'est pas concernée — ce n'est pas un écran de fin de partie.
 - Modifier : `MastomMind/packages/client/src/main.tsx`
 - Modifier : `MastomMind/packages/client/src/components/RoundOver.tsx` (bouton « Quitter » / lien arcade)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('monte l’application sous <TransitionArcade>, qui rouvre le tube en 320ms', () => {
     render(<App />);
     expect(document.querySelector('[data-transition-arcade]')).toBeInTheDocument();
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- main`
   Attendu : ÉCHEC — aucun marqueur `data-transition-arcade` dans l'arbre.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```diff
   -import { App } from './App.js';
   +import { TransitionArcade } from '@tombp/arcade';
@@ -1261,12 +1261,12 @@ suivante ») n'est pas concernée — ce n'est pas un écran de fin de partie.
   `LienArcade` (tâche 9) et `PiedFinType` (tâche 12) invoquent déjà, à
   l'intérieur du paquet commun, la fermeture du tube avant de naviguer — rien
   à ajouter côté MastomMind pour la sortie.
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
   Vérification visuelle : `node scripts/mesurer.mjs http://localhost:5175 --sonde transition-entree`
   (nouvelle sonde qui capture deux images à 0 ms et 160 ms après `page.goto`).
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Ouvre le jeu sous la transition en deux moitiés du paquet commun"`
 
 ---
