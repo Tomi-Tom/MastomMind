@@ -15,11 +15,10 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { DEFAULT_OPTIONS } from '@mastommind/engine';
 
-import { BoutonSon, LienArcade } from '@tombp/arcade';
+import { DosDeBoite } from '@tombp/arcade';
 
 import { colourOf, SPRING } from '../anim/tokens.js';
 import { ColourChip } from '../components/ColourChip.js';
-import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName, MAX_NAME_LENGTH } from '../lib/identity.js';
 import { CODE_LENGTH } from '../lib/router.js';
@@ -48,92 +47,75 @@ export function Home({ initialCode }: { initialCode: string }) {
   };
 
   return (
-    <div className="mm-deck grid min-h-full place-items-center overflow-auto p-5">
-      <motion.main
+    <div className="mm-deck min-h-full overflow-auto">
+      <motion.div
         initial={{ y: 22, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={SPRING.panel}
-        className="mm-glass w-[min(29rem,100%)] rounded-[26px] p-7"
       >
-        <div className="flex items-start justify-between gap-4">
-          <span className="hud">Console de décryptage</span>
-          {/* Le son à droite du retour, jamais en bas : le paquet pose la règle
-              une fois pour les onze jeux (`docs/mobile.md`, la zone du pouce).
-              `shrink-0` n'est pas décoratif : `.arcade-son-bouton` porte une
-              largeur de 44 px sans `flex-shrink: 0`, et dans cette rangée
-              serrée le bouton tombait à 36 px de large à 390 px de fenêtre. */}
-          <div className="flex shrink-0 items-center gap-2">
-            <BoutonSon className="shrink-0" />
-            <LienArcade id="TBP-004" />
+        {/* Le dos de la boîte pose lui-même le retour, le son, le numéro de
+            cartouche, le titre, le sous-titre, le pitch et la signature : tout
+            ce qui suit est ce qui appartient à MastomMind et à lui seul.
+            `arcade-dos-commandes` est une rangée qui s'enroule — une seule
+            colonne dedans, sinon la vignette et le formulaire se mettent côte
+            à côte. */}
+        <DosDeBoite id="TBP-004">
+          <div className="flex w-full flex-col">
+            <Demo />
+
+            <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+              <Field label="Votre pseudo">
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={MAX_NAME_LENGTH}
+                  autoFocus
+                  placeholder="Jean-Mi"
+                  className="mm-inset w-full px-3.5 py-3 text-sm outline-none"
+                />
+              </Field>
+
+              <div className="mm-seg" role="tablist" aria-label="Ouvrir ou rejoindre">
+                <Tab active={tab === 'create'} onClick={() => setTab('create')}>
+                  Ouvrir une table
+                </Tab>
+                <Tab active={tab === 'join'} onClick={() => setTab('join')}>
+                  Rejoindre
+                </Tab>
+              </div>
+
+              {tab === 'join' ? (
+                <Field label="Code de la table">
+                  <input
+                    value={code}
+                    onChange={(event) =>
+                      setCode(event.target.value.toUpperCase().slice(0, CODE_LENGTH))
+                    }
+                    placeholder="ABCD"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="mm-inset tnum w-full px-3 py-3 text-center text-3xl font-bold tracking-[0.4em] outline-none"
+                    style={{ color: 'var(--neon)' }}
+                  />
+                </Field>
+              ) : (
+                <p
+                  className="mm-inset px-3.5 py-3 text-xs leading-relaxed"
+                  style={{ color: 'var(--ink-mid)' }}
+                >
+                  Vous serez l’hôte : c’est vous qui réglez le mode, la longueur du code et le
+                  nombre d’essais, qui pouvez installer un robot en face, et qui lancez le
+                  match.
+                </p>
+              )}
+
+              <button type="submit" disabled={!ready} className="mm-neon rounded-2xl px-4 py-3.5 text-base">
+                {tab === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
+              </button>
+            </form>
           </div>
-        </div>
-
-        <h1 className="mt-4 font-mono text-[2.5rem] leading-none font-bold tracking-tight">
-          Mastom<span style={{ color: 'var(--neon)' }}>Mind</span>
-        </h1>
-        <p className="mt-2 text-sm" style={{ color: 'var(--ink-mid)' }}>
-          Vous composez un code de couleurs, votre adversaire le cherche. Et
-          réciproquement.
-        </p>
-
-        <Demo />
-
-        <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
-          <Field label="Votre pseudo">
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={MAX_NAME_LENGTH}
-              autoFocus
-              placeholder="Jean-Mi"
-              className="mm-inset w-full px-3.5 py-3 text-sm outline-none"
-            />
-          </Field>
-
-          <div className="mm-seg" role="tablist" aria-label="Ouvrir ou rejoindre">
-            <Tab active={tab === 'create'} onClick={() => setTab('create')}>
-              Ouvrir une table
-            </Tab>
-            <Tab active={tab === 'join'} onClick={() => setTab('join')}>
-              Rejoindre
-            </Tab>
-          </div>
-
-          {tab === 'join' ? (
-            <Field label="Code de la table">
-              <input
-                value={code}
-                onChange={(event) =>
-                  setCode(event.target.value.toUpperCase().slice(0, CODE_LENGTH))
-                }
-                placeholder="ABCD"
-                autoComplete="off"
-                spellCheck={false}
-                className="mm-inset tnum w-full px-3 py-3 text-center text-3xl font-bold tracking-[0.4em] outline-none"
-                style={{ color: 'var(--neon)' }}
-              />
-            </Field>
-          ) : (
-            <p
-              className="mm-inset px-3.5 py-3 text-xs leading-relaxed"
-              style={{ color: 'var(--ink-mid)' }}
-            >
-              Vous serez l’hôte : c’est vous qui réglez le mode, la longueur du code et le
-              nombre d’essais, qui pouvez installer un robot en face, et qui lancez le
-              match.
-            </p>
-          )}
-
-          <button type="submit" disabled={!ready} className="mm-neon rounded-2xl px-4 py-3.5 text-base">
-            {tab === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
-          </button>
-        </form>
-
-        {/* En pied de panneau : l'accueil est le seul écran où l'on a le temps
-            de lire qui a écrit le jeu, et le bouton d'action reste le dernier
-            élément que l'œil rencontre avant elle. */}
-        <Signature className="mt-6 text-center" />
-      </motion.main>
+        </DosDeBoite>
+      </motion.div>
     </div>
   );
 }
