@@ -26,4 +26,23 @@ describe('Home — le cadre commun', () => {
     render(<Home initialCode="" />);
     expect(screen.getByRole('button', { name: /son/i })).toBeInTheDocument();
   });
+
+  /**
+   * Un filet, pas un TDD : il doit passer avant comme après le changement de
+   * gabarit. La vignette pédagogique est ce que l'audit protège
+   * explicitement (« ce qu'il ne faut PAS casser », point 5) — elle enseigne
+   * la seule règle qui compte, et le dos de boîte n'a pas le droit de
+   * l'emporter avec le reste.
+   *
+   * Le plan interrogeait `getByText(/combien/)` : depuis que le pitch vient du
+   * catalogue, « combien » y apparaît deux fois et la requête trouve trois
+   * éléments. On vise donc les deux mots en gras de la vignette, qui
+   * n'appartiennent qu'à elle.
+   */
+  it('conserve la vignette pédagogique « combien, jamais où » dans le nouveau gabarit', () => {
+    render(<Home initialCode="" />);
+    expect(screen.getByText('combien', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText('où', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText('●● 2')).toBeInTheDocument();
+  });
 });

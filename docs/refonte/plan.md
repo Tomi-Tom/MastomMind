@@ -1108,7 +1108,7 @@ le **cadre** de l'accueil (le gabarit de la fiche, rempli par la palette de
 **Fichiers :**
 - Modifier : `MastomMind/packages/client/src/screens/Home.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('conserve la vignette pédagogique "combien, jamais où" dans le nouveau gabarit', () => {
     render(<Home initialCode="" />);
@@ -1117,12 +1117,12 @@ le **cadre** de l'accueil (le gabarit de la fiche, rempli par la palette de
     expect(screen.getByText('●● 2')).toBeInTheDocument();
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- Home`
   Attendu : succès dès maintenant si `Demo()` n'est pas touché — ce test est
   un **filet** posé avant la modification, pas un TDD classique : il doit
   déjà passer avant l'étape 3, et continuer de passer après.
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
   Remplacer le conteneur `<motion.main className="mm-glass w-[min(29rem,100%)] rounded-[26px] p-7">`
   par `<GabaritAccueil id="TBP-004">` du paquet arcade (même gabarit que la
   fiche du hub), sans toucher au contenu entre les balises — `<Demo />`, le
@@ -1148,13 +1148,13 @@ le **cadre** de l'accueil (le gabarit de la fiche, rempli par la palette de
   -      </motion.main>
   +      </GabaritAccueil>
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent, y compris le test de l'étape 1.
   Capture visuelle : `node scripts/mesurer.mjs http://localhost:5175 --sonde accueil-capture`
   (nouvelle sonde qui prend `page.screenshot({ path: 'shots/accueil.png' })`) —
   comparer à l'œil que la vignette est intacte.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Adopte le gabarit d'accueil arcade, conserve la vignette pédagogique intacte"`
 
 ---
