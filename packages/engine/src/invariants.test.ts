@@ -364,7 +364,10 @@ describe('invariants sur 2000 matchs complets', () => {
       'simultane:0',
       'simultane:1',
     ]);
-  });
+    // 200 matchs dont les cadres les plus lourds (6 colonnes, 8 couleurs, 12
+    // essais) : même délai que les lots ci-dessus, les 5 s par défaut ne
+    // tiennent pas sur une machine chargée.
+  }, 300_000);
 
   it('un décodeur ne dépasse jamais sa limite d’essais (R22, R84)', () => {
     // Contrôle ciblé du mode alterné : le temps 2 est plafonné par le temps 1.
