@@ -10,8 +10,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
-import { LienArcade } from '@tombp/arcade';
-
 import type { NoticePayload, SyncPayload } from '@mastommind/engine';
 
 import {
@@ -21,7 +19,6 @@ import {
   REDUCED_TEMPO,
   SPRING,
 } from './anim/tokens.js';
-import { Signature } from './components/Signature.js';
 import { joinTable } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { createSyncQueue } from './lib/queue.js';
@@ -104,11 +101,6 @@ export function App() {
       <Duel room={room} />
     );
 
-  // Un match fini doit pouvoir se quitter sans passer par la barre d'adresse :
-  // le retour au hub apparaît au moment où l'on cherche la sortie, et nulle
-  // part ailleurs pendant la partie.
-  const over = room !== null && (room.status === 'finished' || game?.phase === 'match-over');
-
   return (
     <div className="relative h-full">
       {screen}
@@ -126,15 +118,6 @@ export function App() {
         <Announcements />
         <Notices />
       </div>
-
-      {over && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-100 flex justify-center">
-          <div className="pointer-events-auto anim-rise flex flex-col items-center gap-2">
-            <LienArcade id="TBP-004" />
-            <Signature />
-          </div>
-        </div>
-      )}
 
       <AnimatePresence>
         {!connected && (
