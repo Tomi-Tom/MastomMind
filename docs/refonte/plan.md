@@ -1283,7 +1283,7 @@ raisonnable par proposition.
 - Créer : `MastomMind/scripts/simuler-duree.mjs`
 - Créer : `MastomMind/scripts/simuler-duree.test.mjs`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```js
   // MastomMind/scripts/simuler-duree.test.mjs
   import { strict as assert } from 'node:assert';
@@ -1303,10 +1303,10 @@ raisonnable par proposition.
     assert.ok(ms > 60_000 && ms < 15 * 60_000, `durée hors fourchette de lecture : ${String(ms)} ms`);
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run build -w @mastommind/engine && node --test scripts/simuler-duree.test.mjs`
   Attendu : ÉCHEC — `Cannot find module './simuler-duree.mjs'`.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```js
   #!/usr/bin/env node
   // MastomMind/scripts/simuler-duree.mjs
@@ -1401,7 +1401,7 @@ raisonnable par proposition.
 
   if (import.meta.url === `file://${process.argv[1]}`) main();
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe, lire le résultat**
+- [x] **Étape 4 : lancer, vérifier que ça passe, lire le résultat**
   Commande : `npm run build -w @mastommind/engine && node --test scripts/simuler-duree.test.mjs`
   Attendu : `# pass 2`.
   Commande : `node scripts/simuler-duree.mjs`
@@ -1413,7 +1413,14 @@ raisonnable par proposition.
   un décodeur en difficulté sans changer la difficulté de déduction) ; pour
   allonger : `couleurs: 6 → 7` (élargit l'espace des codes). Documenter tout
   changement dans `DECISIONS.md` (les valeurs par défaut sont normatives, R15).
-- [ ] **Étape 5 : commit**
+
+  **Résultat mesuré (13 septembre 2026, 500 matchs, graines 1 à 500) :**
+  moyenne **4,5 min**, médiane 4,7 min, p10–p90 3,4 – 5,5 min ; 2,54 manches
+  et 19,8 propositions par match en moyenne. Dans la fourchette cible :
+  `DEFAULT_OPTIONS` ne change pas. (Hypothèses : 25 s de salon, 8 s par code
+  composé, 9 s de réflexion par proposition, `HOLD` appliqué événement par
+  événement plutôt qu'en moyenne.)
+- [x] **Étape 5 : commit**
   `git commit -m "Mesure la durée d'un match par simulation, fixe la cible à 3-5 min"`
 
 ---
