@@ -242,6 +242,25 @@ label {
  * et la consigne restent tous à l'écran.
  */
 @media (orientation: landscape) and (max-height: 560px) {
+  /*
+   * La bande d'annonce redevient une surcouche.
+   *
+   * Ailleurs elle pousse, et c'est ce qui rend le recouvrement impossible. Ici
+   * elle coûterait cent pixels sur trois cent quatre-vingt-dix, c'est-à-dire
+   * l'historique entier — alors qu'une annonce ne dure que deux secondes. On
+   * échange donc un recouvrement bref contre une grille qui existe.
+   */
+  [data-app-shell] {
+    grid-template-rows: 1fr;
+  }
+
+  [data-app-shell] > [data-app-bande] {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 110;
+  }
+
   .mm-secondaire {
     display: none;
   }
@@ -560,6 +579,15 @@ summary::-webkit-details-marker {
 }
 
 .mm-seg-item[aria-checked='true'] {
+  color: #0c0e12;
+}
+
+/* Les onglets « Vous / Lui » du duel : le segment choisi s'allume au
+   phosphore. Le sélecteur de l'accueil pose sa pastille en `motion` pour la
+   faire glisser ; ici il n'y a que deux onglets et aucun mouvement à
+   raconter — une règle suffit. */
+.mm-seg-item[aria-selected='true'] {
+  background: var(--neon);
   color: #0c0e12;
 }
 

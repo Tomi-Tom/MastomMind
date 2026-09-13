@@ -11,6 +11,7 @@ import {
   markSentence,
   matchReason,
   nextSlot,
+  otherTrackHasActivity,
   outcomeOf,
   pegsOf,
   placeColour,
@@ -207,5 +208,19 @@ describe('explication du résultat d’un match', () => {
 
   it('sait dire un match sans vainqueur', () => {
     expect(matchReason({ winner: null, scores: [1, 1], target: 2 }, '')).toContain('Match nul');
+  });
+});
+
+describe('otherTrackHasActivity — le point sur l’onglet qu’on ne regarde pas', () => {
+  it('s’allume quand c’est l’adversaire qui vient de jouer', () => {
+    expect(otherTrackHasActivity({ lastEventSeat: 1 }, 0)).toBe(true);
+  });
+
+  it('reste éteint quand c’est nous', () => {
+    expect(otherTrackHasActivity({ lastEventSeat: 0 }, 0)).toBe(false);
+  });
+
+  it('reste éteint quand rien ne vient de se jouer', () => {
+    expect(otherTrackHasActivity({ lastEventSeat: null }, 0)).toBe(false);
   });
 });
