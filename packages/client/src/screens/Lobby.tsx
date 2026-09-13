@@ -119,8 +119,23 @@ export function Lobby({ room }: { room: RoomView }) {
           </div>
         </section>
 
-        <section className="mm-glass rounded-[24px] p-5">
-          <SectionTitle title="Réglages du match" aside={isHost ? 'vous décidez' : 'réglés par l’hôte'} />
+        {/*
+          Un `<details>` natif plutôt qu'un pli maison : il se replie sans
+          JavaScript, la touche Entrée l'ouvre, et le lecteur d'écran annonce
+          son état sans qu'on ait à le lui dire.
+
+          Ouvert pour l'hôte, replié pour l'invité. Ce n'est pas une question
+          de droit d'écriture mais de ce qu'on est venu faire : l'hôte vient
+          régler le match, l'invité vient le rejoindre — et six réglages
+          qu'il ne peut pas toucher poussaient « Lancer le match » à 173 px
+          sous le pli. Repliés, jamais retirés : il doit pouvoir lire à quoi
+          il joue avant de commencer.
+        */}
+        <details className="mm-glass rounded-[24px] p-5" open={isHost}>
+          <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3">
+            <h2 className="font-mono text-base font-bold tracking-tight">Réglages du match</h2>
+            <span className="hud">{isHost ? 'vous décidez' : 'réglés par l’hôte — voir'}</span>
+          </summary>
 
           <div className="mt-4 flex flex-col gap-5">
             <ModeSetting mode={options.mode} editable={isHost} onPick={(mode) => set({ mode })} />
@@ -183,7 +198,7 @@ export function Lobby({ room }: { room: RoomView }) {
               de tout le match.
             </p>
           )}
-        </section>
+        </details>
 
       </motion.main>
 

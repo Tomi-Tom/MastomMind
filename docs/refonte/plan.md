@@ -1662,7 +1662,7 @@ l'hôte seul), bouton ancré déjà en place depuis la tâche 5.
 **Fichiers :**
 - Modifier : `MastomMind/packages/client/src/screens/Lobby.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('replie les réglages derrière un disclosure pour l’invité, déplié pour l’hôte', () => {
     render(<Lobby room={ROOM_AS_GUEST} />);
@@ -1672,10 +1672,10 @@ l'hôte seul), bouton ancré déjà en place depuis la tâche 5.
     expect(screen.getByText('Mode de jeu')).toBeVisible();
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- Lobby`
   Attendu : ÉCHEC — les réglages sont toujours visibles, pour tout le monde.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Envelopper la section « Réglages du match » dans un `<details>` natif
   (accessible sans JavaScript de plus, `open` piloté par `isHost`) :
   ```diff
@@ -1695,13 +1695,13 @@ l'hôte seul), bouton ancré déjà en place depuis la tâche 5.
   +  {!isHost && ( … )}
   +</details>
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
   Commande : `node scripts/mesurer.mjs http://localhost:5175 --sonde bouton-lancer`
   Attendu : `"ok": true` (inchangé depuis la tâche 5, mais désormais sans
   dépendre de la barre ancrée — le contenu replié suffit à lui seul).
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Replie les réglages du salon derrière un disclosure pour l'invité"`
 
 ---
