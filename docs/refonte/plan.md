@@ -145,7 +145,7 @@ branches.
 
 #### Branche 1A — retirer le chronomètre de proposition
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   Remplacer dans `rooms.test.ts` le test existant par celui-ci (même
   `describe('minuteries', …)`, mêmes `beforeEach`/`afterEach` avec
   `vi.useFakeTimers()`) :
@@ -160,11 +160,11 @@ branches.
     expect(view.canGuess).toBe(true);
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/server`
   Attendu : ÉCHEC — `expected [ 1, 1 ] to deep equal [ 0, 0 ]` (le code actuel
   joue toujours une proposition au hasard).
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Dans `rooms.ts`, retirer `guess` de la table des délais armés — le siège en
   phase `guessing` n'a alors plus de minuterie du tout, sans toucher au type
   `Waiting` (encore utile pour `compose`/`ready`) :
@@ -230,14 +230,14 @@ branches.
   null;` »), et comme `armTimers` ne pose plus jamais de `actionDeadline` pour
   `'guess'`, les deux compteurs « 0:59 » disparaissent d'eux-mêmes de l'écran
   de duel.
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/server`
   Attendu : `Test Files 2 passed (2)` · `Tests 53 passed (53)` (même compte
   qu'avant : un test remplacé, pas ajouté).
   Puis `npm run typecheck -w @mastommind/server` : propre — c'est ce
   changement de type qui garantit qu'aucun appelant ne peut plus armer
   `'guess'`.
-- [ ] **Étape 5 : mettre `DECISIONS.md` en accord avec le code**
+- [x] **Étape 5 : mettre `DECISIONS.md` en accord avec le code**
   H6 décrivait déjà l'intention correcte ; ajouter une phrase qui ferme la
   boucle entre la décision et l'implémentation :
   ```diff
@@ -251,10 +251,13 @@ branches.
   +enchaîner une manche — restent bornées à 60 s, pour qu'une table ne reste
   +pas figée si un joueur s'absente.)
   ```
-- [ ] **Étape 6 : commit**
+- [x] **Étape 6 : commit**
   `git commit -m "Retire le chronomètre de proposition, contraire à DECISIONS.md H6"`
 
 #### Branche 1B — documenter et garder le chronomètre
+
+> **Sans objet — la branche 1A a été retenue (`74abc33`).** Les étapes
+> ci-dessous restent décochées pour cette raison.
 
 - [ ] **Étape 1 : écrire le test qui échoue**
   Un test qui n'existe pas encore : que le délai de proposition est bien de
@@ -336,12 +339,12 @@ branches.
 **Fichiers :**
 - Modifier : `MastomMind/package.json:12` (script `"test"`)
 
-- [ ] **Étape 1 : constater l'échec**
+- [x] **Étape 1 : constater l'échec**
   Commande : `npm run test` (à la racine de `MastomMind/`)
   Attendu (constaté) : le journal se termine sur `@mastommind/server`, jamais
   sur `@mastommind/client` — `Test Files 2 passed (2)` puis rien d'autre. Les
   52 tests de `packages/client/src/lib/*.test.ts` ne tournent pas.
-- [ ] **Étape 2 : le corriger**
+- [x] **Étape 2 : le corriger**
   ```diff
      "scripts": {
        "dev": "npm run build -w @mastommind/engine && npm-run-all --parallel dev:server dev:client",
@@ -353,11 +356,11 @@ branches.
   +    "test": "npm run build -w @mastommind/engine && npm run test -w @mastommind/engine && npm run test -w @mastommind/server && npm run test -w @mastommind/client",
        "smoke:ws": "npm run smoke:ws -w @mastommind/server",
   ```
-- [ ] **Étape 3 : lancer, vérifier que les 251 tests tournent**
+- [x] **Étape 3 : lancer, vérifier que les 251 tests tournent**
   Commande : `npm run test`
   Attendu : trois blocs `Test Files … passed` — engine (146), server (53),
   client (52) — soit **251 tests** au total, `0` échec.
-- [ ] **Étape 4 : commit**
+- [x] **Étape 4 : commit**
   `git commit -m "Fait tourner les tests client dans npm test racine (52 tests oubliés)"`
 
 ---
@@ -380,7 +383,7 @@ Cette tâche introduit `scripts/mesurer.mjs`, réutilisé par les tâches 5, 6, 
 - Modifier : `MastomMind/packages/client/src/screens/Duel.tsx:112` (pose la variable CSS)
 - Modifier : `MastomMind/packages/client/src/styles.css` (variable `--mm-bandeau-top`)
 
-- [ ] **Étape 1 : écrire le test qui échoue (calcul pur)**
+- [x] **Étape 1 : écrire le test qui échoue (calcul pur)**
   `scripts/mesurer.mjs` exporte une fonction pure `chevauchement(a, b)` qui
   rend l'aire de recouvrement de deux rectangles — c'est elle qu'on peut tester
   sans navigateur, avec les chiffres mêmes de l'audit :
@@ -400,12 +403,12 @@ Cette tâche introduit `scripts/mesurer.mjs`, réutilisé par les tâches 5, 6, 
     assert.equal(chevauchement(bandeau, tableau), 252 * 37);
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `node --test packages/client/../../scripts/mesurer.test.mjs` (depuis
   `MastomMind/`, soit `node --test scripts/mesurer.test.mjs`)
   Attendu : ÉCHEC — `Cannot find module './mesurer.mjs'` (le fichier n'existe
   pas encore).
-- [ ] **Étape 3 : l'implémentation minimale (le calcul, puis la sonde)**
+- [x] **Étape 3 : l'implémentation minimale (le calcul, puis la sonde)**
   ```js
   #!/usr/bin/env node
   // MastomMind/scripts/mesurer.mjs
@@ -494,13 +497,13 @@ Cette tâche introduit `scripts/mesurer.mjs`, réutilisé par les tâches 5, 6, 
   (`--mm-bandeau-top` en propriété custom CSS : TypeScript accepte une clé
   `--x` dans `CSSProperties` depuis React 19 sans cast — sinon, ajouter
   `as React.CSSProperties`.)
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `node --test scripts/mesurer.test.mjs`
   Attendu : `# pass 2`.
   Puis, serveur et client lancés en local (`npm run dev`, deux processus) :
   Commande : `node scripts/mesurer.mjs http://localhost:5175 --sonde bandeau-score`
   Attendu : `{ "aire": 0, "ok": true }`, code de sortie `0`.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Décale le bandeau d'annonce sous le tableau des scores (9203 px² de recouvrement)"`
 
 ---
@@ -518,7 +521,7 @@ relais sonore, qui appartiennent à la tâche 23 (identité).
 - Modifier : `MastomMind/packages/client/src/components/Marks.tsx`
 - Test : `MastomMind/packages/client/src/lib/duel.test.ts` (ajout)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   `markSentence` existe déjà et porte la bonne information ; ce qui manque est
   un compte exporté par colonne, pour que `Marks` puisse afficher « 2 » et « 1 »
   sans recompter dans le composant. Ajouter dans `duel.test.ts`, à côté des
@@ -535,11 +538,11 @@ relais sonore, qui appartiennent à la tâche 23 (identité).
     });
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npx vitest run duel.test -w` (dans `packages/client`, ou `npm run
   test -w @mastommind/client -- duel.test`)
   Attendu : ÉCHEC — `markCounts is not a function`.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Dans `lib/duel.ts`, à côté de `pegsOf` (dont la logique de bornage est
   réutilisée, jamais dupliquée) :
   ```ts
@@ -614,10 +617,10 @@ relais sonore, qui appartiennent à la tâche 23 (identité).
   (le bloc de pastilles passe `aria-hidden` et remonte son `role="img"` sur le
   conteneur global : le lecteur d'écran continue de lire une seule phrase,
   `sentence`, jamais deux fois la même information).
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : `54 passed` (52 + 2 nouveaux).
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Agrandit le verdict (9px→18px) et y ajoute le chiffre enseigné à l'accueil"`
 
 ---
@@ -634,7 +637,7 @@ ancrer le bouton en bas d'écran, toujours visible, sans replier les réglages
 - Modifier : `MastomMind/packages/client/src/styles.css` (classe `.mm-barre-lobby`)
 - Modifier : `MastomMind/scripts/mesurer.mjs` (sonde `bouton-lancer`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   Ajouter la sonde à `SONDES` dans `mesurer.mjs` :
   ```js
   async 'bouton-lancer'(page) {
@@ -648,12 +651,12 @@ ancrer le bouton en bas d'écran, toujours visible, sans replier les réglages
     return { top: box?.y ?? null, hauteurFenetre: hauteur, ok: visible };
   },
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande (dev lancé, viewport 1280×800 forcé dans le script en dur pour
   cette sonde — ajouter `{ width: 1280, height: 800 }` déjà posé en étape 3 de
   la tâche 3) : `node scripts/mesurer.mjs http://localhost:5175 --sonde bouton-lancer`
   Attendu : ÉCHEC — `"top": 973` (ou proche), `"ok": false`.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   `Lobby.tsx`, sortir le bouton du flux normal et l'ancrer en bas, dans une
   barre collée comme `.mm-barre` du duel — visible sans défiler, jamais
   cachée par le clavier virtuel (`sticky`, pas `fixed`, pour qu'elle ne
@@ -700,14 +703,14 @@ ancrer le bouton en bas d'écran, toujours visible, sans replier les réglages
     background: linear-gradient(180deg, rgb(4 6 14 / 0), var(--color-night-950) 30%);
   }
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `node scripts/mesurer.mjs http://localhost:5175 --sonde bouton-lancer`
   Attendu : `{ "top": <valeur ≤ 756>, "hauteurFenetre": 800, "ok": true }`.
   Vérifier aussi qu'aucune cible n'est masquée par la nouvelle barre :
   `node scripts/audit-mobile.mjs http://localhost:5175` (depuis la racine
   `Mini games/`) — sortie attendue : les points 1, 2, 3, 7, 8 au vert sur les
   trois formats (l'accueil seul, comme documenté dans `docs/mobile.md`).
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Ancre 'Lancer le match' en bas d'écran, il était 173 px sous le pli"`
 
 ---
@@ -725,7 +728,7 @@ solution définitive — deux onglets « Vous / Lui » — est la tâche 20.
 - Modifier : `MastomMind/packages/client/src/styles.css:169-179`
 - Modifier : `MastomMind/scripts/mesurer.mjs` (sonde `paysage-grille`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```js
   async 'paysage-grille'(page, { chromium }) {
     await ouvrirDuel(page);
@@ -736,12 +739,12 @@ solution définitive — deux onglets « Vous / Lui » — est la tâche 20.
   ```
   (32 px : hauteur approximative d'une `GuessRow` compacte, `py-0.5` +
   contenu ≈ 28-32 px — assez pour distinguer les rangs sans les superposer.)
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande, viewport forcé à 844×390 pour cette sonde (ajouter le paramètre au
   `main()` : `--viewport 844x390`) :
   `node scripts/mesurer.mjs http://localhost:5175 --sonde paysage-grille --viewport 844x390`
   Attendu : ÉCHEC — `"hauteur"` ≈ 90-110, `"ok": false`.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Étendre la media query existante : réduire le tableau des scores à une seule
   ligne, retirer le padding vertical de la consigne, et resserrer les gouttières
   du conteneur principal — sans rien masquer d'autre que `.mm-secondaire`
@@ -788,13 +791,13 @@ solution définitive — deux onglets « Vous / Lui » — est la tâche 20.
   +  }
    }
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `node scripts/mesurer.mjs http://localhost:5175 --sonde paysage-grille --viewport 844x390`
   Attendu : `"hauteur"` ≥ 128, `"ok": true`.
   Puis, non-régression bureau : `node scripts/mesurer.mjs http://localhost:5175 --sonde bandeau-score`
   Attendu : `"ok": true` (inchangé — la media query ne s'applique qu'en
   paysage court).
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Resserre la chrome en paysage téléphone : ~100px → ≥128px pour l'historique"`
 
 ---
@@ -813,7 +816,7 @@ puisse commettre si elle survient : un indice aligné sur une colonne, R33).
 - Modifier : `MastomMind/packages/client/package.json` (devDependencies)
 - Modifier : `MastomMind/packages/client/vite.config.ts` (bloc `test`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   Un fichier canari, supprimé à la tâche 8 une fois remplacé par le vrai test :
   ```tsx
   // packages/client/src/lib/__canari__.test.tsx
@@ -827,12 +830,12 @@ puisse commettre si elle survient : un indice aligné sur une colonne, R33).
     });
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client`
   Attendu : ÉCHEC — `Cannot find package '@testing-library/react'` (et, une
   fois le paquet posé sans configuration, `document is not defined` : Vitest
   tourne par défaut sous l'environnement `node`).
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```bash
   npm install -D --workspace @mastommind/client jsdom @testing-library/react @testing-library/jest-dom
   ```
@@ -854,12 +857,12 @@ puisse commettre si elle survient : un indice aligné sur une colonne, R33).
   // packages/client/src/lib/setupTests.ts
   import '@testing-library/jest-dom/vitest';
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : `53 passed` (52 existants + le canari).
   Puis supprimer `__canari__.test.tsx` (son rôle s'arrête ici) et relancer :
   Attendu : `52 passed`.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Installe jsdom et @testing-library/react dans le client"`
 
 ---

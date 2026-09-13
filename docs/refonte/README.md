@@ -17,34 +17,56 @@ sous `docs/refonte/`.
 
 ## Où en est-on
 
-**Vague 1, lancée le 8 septembre 2026 et mise en pause le même jour.** Le
-périmètre de cette vague pour ce dépôt : les parties 1, 2 et 4 du plan (corrections qui rendent le jeu vrai, socle de test de rendu, rythme). Les parties 3, 5 et 6 (paquet commun, identité et motion, vérification finale) forment la vague 2, qui attend la publication de `@tombp/arcade`.
+**Vague 1 terminée le 13 septembre 2026** (lancée le 8, mise en pause le
+même jour, reprise le 13). Le périmètre de cette vague pour ce dépôt : les
+parties 1, 2 et 4 du plan (corrections qui rendent le jeu vrai, socle de test
+de rendu, rythme), soit les tâches 1 à 8 et 14. Les parties 3, 5 et 6 (paquet
+commun, identité et motion, vérification finale) forment la **vague 2, qui
+attend la publication de `@tombp/arcade`** — aucune de ses tâches n'a été
+commencée.
 
-**Commits terminés dans cette vague** (chacun est une tâche du plan, testée) :
+**Commits de la vague 1**, dans l'ordre (chacun est une tâche du plan,
+testée ; les cases correspondantes sont cochées dans `plan.md`) :
 
-- `27b263d` Fait tourner les tests client dans npm test racine (52 tests oubliés)
-- `74abc33` Retire le chronomètre de proposition, contraire à DECISIONS.md H6
+- `74abc33` Retire le chronomètre de proposition, contraire à DECISIONS.md H6 — tâche 1, **branche 1A** retenue
+- `27b263d` Fait tourner les tests client dans npm test racine (52 tests oubliés) — tâche 2
+- `44ee1ec` Dépose les documents de la refonte, et l'état de la vague 1 à la pause — hors plan
+- `9948be6` Décale le bandeau d'annonce sous le tableau des scores (9203 px² de recouvrement) — tâche 3, crée `scripts/mesurer.mjs`
+- `e6143e5` Agrandit le verdict (9px→18px) et y ajoute le chiffre enseigné à l'accueil — tâche 4
+- `9f6d29f` Ancre 'Lancer le match' en bas d'écran, il était 173 px sous le pli — tâche 5
+- `7b136b9` Resserre la chrome en paysage téléphone pour préserver l'historique visible — tâche 6
+- `a137d58` Installe jsdom et @testing-library/react dans le client — tâche 7
+- `c855ffb` Premier test de rendu : l'indice n'est jamais posé sur une colonne (R33) — tâche 8
+- `319f752` Mesure la durée d'un match par simulation, fixe la cible à 3-5 min — tâche 14
+- `b2b5fc1` Donne au fuzz des vainqueurs le même délai que ses lots, il expirait à 5 s — hors plan, pour que `npm test` racine soit vert
 
-**Travail en cours au moment de la pause**, non commité, laissé tel quel sur le
-disque de Tom (`git status` au moment de la pause) :
+**État à la fin de la vague :** `npm run typecheck` et `npm test` verts à la
+racine (146 tests moteur, 53 serveur, 57 client), plus 4 tests de scripts
+(`node --test scripts/mesurer.test.mjs scripts/simuler-duree.test.mjs`).
+Durée d'un match par défaut, mesurée par simulation (tâche 14) : **4,5 min en
+moyenne**, médiane 4,7, p10–p90 3,4 – 5,5 — dans la cible, les réglages par
+défaut ne changent pas.
 
-```
-     M package-lock.json
-     M package.json
-     M packages/client/src/App.tsx
-     M packages/client/src/screens/Duel.tsx
-    ?? scripts/
-```
+**Écarts entre le plan et le code, consignés ici plutôt que corrigés en
+silence :**
+
+- Tâche 8 : le plan interrogeait `getByRole('img')` comme s'il n'y en avait
+  qu'un par ligne ; les pions de `ColourChip` portent le même rôle. Le test
+  cible le seul `img` qui ne nomme pas de colonne. Et `globals: false` prive
+  Testing Library de son démontage automatique : `setupTests.ts` pose
+  `afterEach(cleanup)`.
+- Les comptes de tests du plan (« 52 existants », « 55 passed ») étaient
+  décalés de deux : le client en avait 54 avant la tâche 8, 57 après.
+- Tâche 30 (vague 2) : sans objet, la branche 1A a été retenue à la tâche 1.
 
 
 ## Reprendre
 
-1. Lire `plan.md`, repérer la première tâche dont le commit n'est pas dans la
-   liste ci-dessus (les messages de commit nomment ce qu'ils font).
-2. Regarder le travail en cours : s'il correspond à cette tâche, le terminer
-   (test, typecheck, commit) ; sinon le mettre de côté.
-3. Continuer tâche par tâche, avec `superpowers:executing-plans` : le test
-   d'abord, un commit par tâche, `npm run check` toutes les cinq tâches, push
-   à la fin.
-4. Les parties qui adoptent `@tombp/arcade` attendent que le paquet soit
-   publié (voir `synthese-collection.md` et `decisions.md`).
+1. La vague 2 commence à la tâche 9 (`plan.md`, partie 3) dès que
+   `@tombp/arcade` est publié (voir `synthese-collection.md` et
+   `decisions.md`) ; les parties 5 et 6 suivent dans l'ordre du plan.
+2. Continuer tâche par tâche, avec `superpowers:executing-plans` : le test
+   d'abord, un commit par tâche, `npm run check` toutes les cinq tâches
+   (il n'existe pas encore : c'est la tâche 32), push à la fin.
+3. Rien n'est en attente sur le disque : l'arbre de travail est propre à la
+   fin de la vague 1.
