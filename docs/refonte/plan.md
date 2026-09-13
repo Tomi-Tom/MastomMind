@@ -1439,7 +1439,7 @@ raisonnable par proposition.
 - Créer : `MastomMind/packages/client/src/lib/contraste.ts`
 - Créer : `MastomMind/packages/client/src/lib/contraste.test.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   Le rapport l'exige explicitement : « l'ambre sur l'acier passe, l'ambre sur
   la bakélite ne passe pas […] un test l'exigera. »
   ```ts
@@ -1468,10 +1468,10 @@ raisonnable par proposition.
     });
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- contraste`
   Attendu : ÉCHEC — `Cannot find module './contraste.js'`.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```ts
   // packages/client/src/lib/contraste.ts
   /** Luminance relative WCAG d'une composante sRGB 0-255. */
@@ -1557,14 +1557,14 @@ raisonnable par proposition.
   contient aucune couleur saturée ; les seules taches vives sont les pions » —
   étendue au reste de l'écran ; les pions gardent leurs huit teintes, forme et
   nom, inchangés : ce n'est pas eux que la palette de fond redéfinit.)
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent, dont les 4 nouveaux.
   Puis `npm run build -w @mastommind/client` pour vérifier qu'aucune classe
   Tailwind générée par `@theme` (`--color-neon-500` etc., `styles.css:31-42`)
   ne référence encore une teinte retirée — ajuster `--color-neon-500` et
   `--color-signal-500` en cohérence avec les nouvelles valeurs.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Palette 'salle d'écoute 1974' : acier, bakélite, phosphore, ambre — testée au contraste"`
 
 ---

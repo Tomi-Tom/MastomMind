@@ -155,7 +155,7 @@ function Demo() {
           </span>
           <span
             className="tnum rounded-lg px-2 py-1 text-sm font-bold"
-            style={{ background: 'rgb(160 190 255 / 0.08)', color: 'var(--ink-mid)' }}
+            style={{ background: 'rgb(207 214 221 / 0.08)', color: 'var(--ink-mid)' }}
           >
             ○ 1
           </span>
@@ -200,7 +200,7 @@ function Tab({
           transition={SPRING.toggle}
         />
       )}
-      <span className="relative" style={{ color: active ? '#041318' : undefined }}>
+      <span className="relative" style={{ color: active ? '#0c0e12' : undefined }}>
         {children}
       </span>
     </button>

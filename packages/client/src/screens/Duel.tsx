@@ -456,7 +456,7 @@ function TaskStrip({ task, game, foeName }: { task: Task; game: GameView; foeNam
       className="rounded-xl px-3 py-2 text-center text-sm"
       style={{
         color: live ? 'var(--ink-hi)' : 'var(--ink-lo)',
-        background: live ? 'var(--neon-soft)' : 'rgb(3 5 12 / 0.4)',
+        background: live ? 'var(--neon-soft)' : 'rgb(8 10 13 / 0.4)',
         boxShadow: live ? 'inset 0 0 0 1px var(--neon-line)' : 'inset 0 0 0 1px var(--line-soft)',
       }}
       role="status"

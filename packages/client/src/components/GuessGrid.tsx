@@ -326,7 +326,7 @@ export function GuessComposer({
       layout
       transition={SPRING.row}
       className="flex flex-col gap-2 rounded-xl p-2"
-      style={{ background: 'rgb(3 5 12 / 0.5)', boxShadow: `inset 0 0 0 1.5px ${accent}` }}
+      style={{ background: 'rgb(8 10 13 / 0.5)', boxShadow: `inset 0 0 0 1.5px ${accent}` }}
     >
       <div className="flex items-center gap-2">
         <span className="tnum w-5 shrink-0 text-right text-xs font-bold" style={{ color: accent }}>

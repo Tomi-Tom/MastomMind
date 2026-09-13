@@ -56,7 +56,7 @@ export function Deadline({
     return (
       <span
         className="tnum rounded-lg px-2 py-0.5 text-xs font-bold"
-        style={{ color: tone, background: 'rgb(3 5 12 / 0.6)', boxShadow: `inset 0 0 0 1px ${tone}` }}
+        style={{ color: tone, background: 'rgb(8 10 13 / 0.6)', boxShadow: `inset 0 0 0 1px ${tone}` }}
         role="timer"
         aria-label={`${label} : ${formatCountdown(remaining)}`}
       >
@@ -78,7 +78,7 @@ export function Deadline({
           {formatCountdown(remaining)}
         </motion.span>
       </div>
-      <div className="h-1 w-full overflow-hidden rounded-full" style={{ background: 'rgb(3 5 12 / 0.7)' }}>
+      <div className="h-1 w-full overflow-hidden rounded-full" style={{ background: 'rgb(8 10 13 / 0.7)' }}>
         <div
           className="h-full rounded-full transition-[width] duration-200 ease-linear"
           style={{ width: `${String(Math.round((1 - ratio) * 100))}%`, background: tone, boxShadow: `0 0 10px -2px ${tone}` }}

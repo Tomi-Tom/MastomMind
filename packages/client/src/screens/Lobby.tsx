@@ -89,7 +89,7 @@ export function Lobby({ room }: { room: RoomView }) {
             <p className="hud">Code de la table</p>
             <p
               className="tnum text-[2.5rem] leading-none font-bold tracking-[0.22em]"
-              style={{ color: 'var(--neon)', textShadow: '0 0 26px rgb(34 226 245 / 0.55)' }}
+              style={{ color: 'var(--neon)', textShadow: '0 0 26px rgb(125 255 156 / 0.55)' }}
             >
               {room.code}
             </p>
@@ -279,13 +279,13 @@ function SeatCard({
       transition={SPRING.badge}
       className="flex items-center gap-3 rounded-2xl px-3 py-2.5"
       style={{
-        background: `linear-gradient(100deg, ${seat === 0 ? 'var(--neon-soft)' : 'var(--signal-soft)'} 0%, rgb(3 5 12 / 0.4) 68%)`,
+        background: `linear-gradient(100deg, ${seat === 0 ? 'var(--neon-soft)' : 'var(--signal-soft)'} 0%, rgb(8 10 13 / 0.4) 68%)`,
         boxShadow: isMe ? `inset 0 0 0 1.5px ${accent}` : 'inset 0 0 0 1px var(--line-soft)',
       }}
     >
       <span
         className="tnum grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold"
-        style={{ background: 'rgb(3 5 12 / 0.7)', color: accent, boxShadow: `inset 0 0 0 1px ${accent}` }}
+        style={{ background: 'rgb(8 10 13 / 0.7)', color: accent, boxShadow: `inset 0 0 0 1px ${accent}` }}
       >
         {seat + 1}
       </span>
@@ -307,7 +307,7 @@ function SeatCard({
             type="button"
             onClick={() => void removeBot(seat)}
             className="grid size-6 place-items-center rounded-full text-sm transition hover:brightness-150"
-            style={{ background: 'rgb(3 5 12 / 0.7)', color: 'var(--ink-mid)' }}
+            style={{ background: 'rgb(8 10 13 / 0.7)', color: 'var(--ink-mid)' }}
           >
             ×<span className="sr-only">Retirer le robot</span>
           </button>
@@ -327,7 +327,7 @@ function Badge({ tone, children }: { tone: 'neon' | 'mute' | 'danger'; children:
   return (
     <span
       className="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.08em] uppercase"
-      style={{ color, background: 'rgb(3 5 12 / 0.6)' }}
+      style={{ color, background: 'rgb(8 10 13 / 0.6)' }}
     >
       {children}
     </span>
@@ -371,7 +371,7 @@ function ModeSetting({
               className="flex flex-col gap-1.5 rounded-2xl p-3.5 text-left transition"
               style={{
                 cursor: editable ? 'pointer' : 'default',
-                background: active ? 'var(--neon-soft)' : 'rgb(3 5 12 / 0.45)',
+                background: active ? 'var(--neon-soft)' : 'rgb(8 10 13 / 0.45)',
                 boxShadow: active
                   ? 'inset 0 0 0 1.5px var(--neon-line)'
                   : 'inset 0 0 0 1px var(--line-soft)',
@@ -474,7 +474,7 @@ function DoublonsSetting({
       className="flex gap-3 rounded-2xl p-3.5 transition"
       style={{
         cursor: editable ? 'pointer' : 'default',
-        background: value ? 'var(--neon-soft)' : 'rgb(3 5 12 / 0.45)',
+        background: value ? 'var(--neon-soft)' : 'rgb(8 10 13 / 0.45)',
         boxShadow: value ? 'inset 0 0 0 1.5px var(--neon-line)' : 'inset 0 0 0 1px var(--line-soft)',
       }}
     >
@@ -504,7 +504,7 @@ function Switch({ checked, muted }: { checked: boolean; muted: boolean }) {
       aria-hidden="true"
       className="relative mt-0.5 block h-6 w-11 shrink-0 rounded-full transition-colors"
       style={{
-        background: checked ? 'var(--neon)' : 'rgb(3 5 12 / 0.8)',
+        background: checked ? 'var(--neon)' : 'rgb(8 10 13 / 0.8)',
         boxShadow: 'inset 0 2px 5px rgb(0 0 0 / 0.7), inset 0 0 0 1px var(--line-soft)',
         filter: muted ? 'saturate(0.3)' : undefined,
       }}
