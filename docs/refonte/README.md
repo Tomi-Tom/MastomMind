@@ -33,8 +33,13 @@ résumé :
 | 6 — la vérification finale | 32 faite ; 33 à 36 | **pas commencée** |
 
 Le paquet commun n'attend plus sa publication : il est consommé depuis
-`vendor/tombp-arcade-0.1.0.tgz`, déclaré en `file:` dans
+`vendor/tombp-arcade-0.1.1.tgz`, déclaré en `file:` dans
 `packages/client/package.json`. C'est ce qui a débloqué la partie 3.
+
+**Passé à 0.1.1 le 14 septembre au soir** : le bus de son suit désormais le
+bouton (abonnement hors React), le réglage traverse les sous-domaines par
+cookie `.tombp.fr`, et le contournement Vitest sur les extensions `dist/` a
+été retiré, devenu inutile.
 
 **Commits de la vague 1**, dans l'ordre :
 
