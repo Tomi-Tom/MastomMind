@@ -860,10 +860,21 @@ export class RoomManager {
       player.disconnectedUntil = Date.now() + DISCONNECT_GRACE_MS;
       player.graceTimer = later(() => this.onGraceExpired(room, player), DISCONNECT_GRACE_MS);
       this.noticeAll(room, `${player.name} s’est déconnecté, la partie est en pause`, 'info');
-    } else {
-      // Hors partie, une déconnexion libère simplement la place.
+    } else if (room.status === 'lobby') {
+      // Au salon, une déconnexion libère simplement la place : personne n'a
+      // rien engagé, et la table doit rester ouverte au joueur suivant.
       this.removePlayer(room, player);
       return;
+    } else {
+      // Table finie : la place **reste**. Elle porte encore « Rejouer », et le
+      // bilan — deux codes révélés, la phrase qui dit comment chacun est tombé
+      // — est ce pour quoi on a joué le match. La libérer renvoyait à l'accueil
+      // quiconque rechargeait après la dernière manche, avec « La partie a déjà
+      // commencé » pour tout adieu : le jeton ne retrouvait plus personne.
+      //
+      // Aucun délai de grâce ici, et aucun forfait : il n'y a plus rien à
+      // perdre. La table vide s'efface d'elle-même au `EMPTY_ROOM_TTL_MS`
+      // ci-dessous, comme avant.
     }
     if (room.players.every((candidate) => candidate.socketId === null)) {
       room.emptySince = Date.now();
