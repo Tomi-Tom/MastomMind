@@ -10,6 +10,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useVolume } from '@tombp/arcade';
+
 import type { NoticePayload, SyncPayload } from '@mastommind/engine';
 
 import {
@@ -19,6 +21,7 @@ import {
   REDUCED_TEMPO,
   SPRING,
 } from './anim/tokens.js';
+import { auPremierGeste, synchroniserVolume } from './audio/moteur.js';
 import { joinTable } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { createSyncQueue } from './lib/queue.js';
@@ -34,6 +37,21 @@ export function App() {
   const room = useStore((state) => state.room);
   const game = useStore((state) => state.game);
   const connected = useStore((state) => state.connected);
+
+  // Le son est branché ici, une fois, parce qu'il porte sur toute
+  // l'application : accroché à `Duel`, il serait perdu à chaque retour au
+  // salon, et rouvert au match suivant.
+  //
+  // Le contexte n'ouvre qu'au premier geste du joueur — un navigateur refuse
+  // de le faire avant, et Chrome écrit un avertissement *par note programmée*
+  // tant qu'on insiste. L'action est vide : ouvrir suffit, ce qui doit sonner
+  // sonnera de lui-même.
+  const { volume, coupe } = useVolume();
+
+  useEffect(() => auPremierGeste(() => undefined), []);
+  useEffect(() => {
+    synchroniserVolume(volume, coupe);
+  }, [volume, coupe]);
 
   // Une seule file pour toute la vie de l'application : elle porte l'horloge
   // des animations, la recréer ramènerait la grille au présent d'un coup.
