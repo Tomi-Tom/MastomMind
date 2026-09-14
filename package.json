@@ -20,7 +20,8 @@
     "smoke:ws": "npm run smoke:ws -w @mastommind/server",
     "smoke:endurance": "npm run smoke:endurance -w @mastommind/server",
     "smoke:persistence": "npm run smoke:persistence -w @mastommind/server",
-    "typecheck": "npm run build -w @mastommind/engine && npm run typecheck -w @mastommind/engine && npm run typecheck -w @mastommind/server && npm run typecheck -w @mastommind/client && npm run typecheck -w @mastommind/worker"
+    "typecheck": "npm run build -w @mastommind/engine && npm run typecheck -w @mastommind/engine && npm run typecheck -w @mastommind/server && npm run typecheck -w @mastommind/client && npm run typecheck -w @mastommind/worker",
+    "check": "npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
     "npm-run-all": "^4.1.5",
