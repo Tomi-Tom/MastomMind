@@ -11,10 +11,24 @@
  * On teste la coque plutôt qu'un pixel : c'est elle qui porte la promesse.
  */
 
+import { VOLUME_DEFAUT } from '@tombp/arcade';
 import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './App.js';
+import * as moteur from './audio/moteur.js';
+
+// Le moteur est espionné, pas remplacé : ce qu'on vérifie, c'est que la coque
+// l'appelle — ce qu'il fait ensuite sous jsdom (rien, faute d'`AudioContext`)
+// est déjà le sujet de `audio/moteur.test.ts`.
+vi.mock('./audio/moteur.js', async (importer) => {
+  const reel = await importer<typeof import('./audio/moteur.js')>();
+  return {
+    ...reel,
+    auPremierGeste: vi.fn(reel.auPremierGeste),
+    synchroniserVolume: vi.fn(reel.synchroniserVolume),
+  };
+});
 
 describe('App — la coque', () => {
   it('met la bande d’annonce et l’écran dans le même flux, pas l’une par-dessus l’autre', () => {
@@ -29,5 +43,31 @@ describe('App — la coque', () => {
     expect(coque?.children).toHaveLength(3);
     const bande = coque?.children[0];
     expect(bande?.className).not.toMatch(/\bfixed\b/);
+  });
+});
+
+/**
+ * Le son du jeu est branché par la coque, une fois, et pas par chaque écran.
+ *
+ * Deux gestes seulement, et ils vivent ici parce qu'ils portent sur toute
+ * l'application : ouvrir le contexte au premier geste du joueur (un navigateur
+ * refuse de le faire avant, et Chrome écrit un avertissement par note
+ * programmée tant qu'on insiste), et suivre le réglage de son partagé par les
+ * onze jeux. Les accrocher à `Duel` les perdrait au retour au salon.
+ */
+describe('App — le branchement du son', () => {
+  // Le premier `describe` du fichier monte déjà l'application : sans remise à
+  // zéro, les compteurs qu'on lit ici seraient ceux de deux montages.
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('ouvre le moteur au premier geste et le cale sur le volume partagé', () => {
+    render(<App />);
+
+    expect(moteur.auPremierGeste).toHaveBeenCalledOnce();
+    // `VOLUME_DEFAUT` du paquet commun, rien de coupé : c'est ce que voit un
+    // joueur qui n'a jamais touché au bouton de son.
+    expect(moteur.synchroniserVolume).toHaveBeenCalledWith(VOLUME_DEFAUT, false);
   });
 });
