@@ -457,6 +457,32 @@ describe('déconnexion et abandon', () => {
     expect(view.winner).toBe(0);
     expect(context.last.get('s0')?.room.players).toHaveLength(1);
   });
+
+  /**
+   * Le bilan de fin de match est le meilleur écran du jeu : deux codes révélés
+   * et la phrase qui dit comment chacun est tombé. Un rechargement — F5, un
+   * téléphone qui verrouille l'onglet, un réseau qui cligne — ne doit pas le
+   * faire disparaître pour de bon.
+   *
+   * La table finie n'est pas une table quittée : elle porte encore « Rejouer ».
+   */
+  it('garde la place de qui recharge après le match, et lui rend le bilan', () => {
+    const context = playing({ manches: 1 });
+    composeBoth(context);
+    context.manager.guess('s0', ownCode(context, 1));
+    expect(viewOf(context, 0).phase).toBe('match-over');
+    expect(context.last.get('s0')?.room.status).toBe('finished');
+
+    // F5 : le socket tombe, puis revient avec le même jeton.
+    context.manager.disconnect('s0');
+    context.manager.joinRoom('s2', context.host.code, 'Tom', context.host.token);
+
+    const reprise = context.last.get('s2');
+    expect(reprise?.game?.phase).toBe('match-over');
+    // Les deux codes sont toujours là, et la table toujours à deux.
+    expect(reprise?.game?.codes.every((code) => code !== null)).toBe(true);
+    expect(reprise?.room.players).toHaveLength(2);
+  });
 });
 
 describe('robot', () => {
