@@ -1931,7 +1931,7 @@ d'un réglage local.
 - Créer : `MastomMind/packages/client/src/audio/moteur.ts`
 - Créer : `MastomMind/packages/client/src/audio/moteur.test.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```ts
   // packages/client/src/audio/moteur.test.ts
   import { describe, expect, it, vi } from 'vitest';
@@ -1945,10 +1945,10 @@ d'un réglage local.
     });
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- moteur`
   Attendu : ÉCHEC — `Cannot find module './moteur.js'`.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Copier `Tartopom/packages/client/src/audio/moteur.ts` vers
   `MastomMind/packages/client/src/audio/moteur.ts` tel quel (contexte,
   `bus()`, `bruitBlanc()`, `auPremierGeste()`, `endormir()`), puis remplacer
@@ -1977,10 +1977,10 @@ d'un réglage local.
   +  }
   +}
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Moteur audio AudioContext, copié du modèle de Tartopom, branché sur useVolume()"`
 
 ---
@@ -1990,7 +1990,7 @@ d'un réglage local.
 **Fichiers :**
 - Modifier : `MastomMind/packages/client/src/App.tsx`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('appelle auPremierGeste au montage de l’application', () => {
     const spy = vi.spyOn(moteur, 'auPremierGeste');
@@ -1998,10 +1998,10 @@ d'un réglage local.
     expect(spy).toHaveBeenCalledOnce();
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @mastommind/client -- App`
   Attendu : ÉCHEC — `auPremierGeste` jamais appelé aujourd'hui.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   ```diff
   +import { useVolume } from '@tombp/arcade';
   +import { auPremierGeste, synchroniserVolume } from './audio/moteur.js';
@@ -2014,10 +2014,10 @@ d'un réglage local.
   +    useEffect(() => auPremierGeste(() => undefined), []);
   +    useEffect(() => synchroniserVolume(volume, muet), [volume, muet]);
   ```
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @mastommind/client`
   Attendu : tous les tests passent.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Branche le moteur audio sur le premier geste et le volume partagé"`
 
 ---
@@ -2557,21 +2557,21 @@ persistant (à respecter), mais un chiffre de fin de match reste possible.
 **Fichiers :**
 - Modifier : `MastomMind/package.json` (ajoute un script `check` s'il n'existe pas)
 
-- [ ] **Étape 1 : constater l'absence du script**
+- [x] **Étape 1 : constater l'absence du script**
   Commande : `npm run check`
   Attendu : `npm error Missing script: "check"` (aucun script de ce nom
   aujourd'hui — seuls `test` et `typecheck` existent séparément).
-- [ ] **Étape 2 : l'ajouter**
+- [x] **Étape 2 : l'ajouter**
   ```diff
      "typecheck": "npm run build -w @mastommind/engine && npm run typecheck -w @mastommind/engine && npm run typecheck -w @mastommind/server && npm run typecheck -w @mastommind/client && npm run typecheck -w @mastommind/worker"
   +  ,"check": "npm run typecheck && npm run test"
   ```
-- [ ] **Étape 3 : lancer, vérifier que ça passe**
+- [x] **Étape 3 : lancer, vérifier que ça passe**
   Commande : `npm run check`
   Attendu : `0` avertissement de `typecheck` sur les quatre paquets, puis
   `251+` tests passés (le compte exact dépend du nombre de tests ajoutés par
   les parties 2 et 5 de ce plan).
-- [ ] **Étape 4 : commit**
+- [x] **Étape 4 : commit**
   `git commit -m "Ajoute npm run check (typecheck + test) à la racine"`
 
 ---
