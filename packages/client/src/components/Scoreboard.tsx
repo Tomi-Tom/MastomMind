@@ -40,7 +40,7 @@ export function Scoreboard({ room, game }: ScoreboardProps) {
         </span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-4">
         {ALL_SEATS.map((seat) => (
           <SeatScore
             key={seat}
@@ -96,7 +96,9 @@ function SeatScore({
       }}
     >
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-bold" style={{ maxWidth: '9rem' }}>
+        {/* Pas de troncature : « To… » au téléphone ne disait plus qui
+            menait (audit P3-11). Le nom passe à la ligne s'il le faut. */}
+        <span className="text-sm font-bold break-words" style={{ maxWidth: '12rem' }}>
           {name}
           {mine && <span style={{ color: 'var(--ink-lo)' }}> (vous)</span>}
         </span>
