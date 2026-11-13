@@ -34,8 +34,18 @@ import { guess, resign, submitCode } from '../lib/actions.js';
 import { otherTrackHasActivity, outcomeOf, seatAccent, taskOf, type Task } from '../lib/duel.js';
 import { deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
 import { useCompact, useTabbedTracks } from '../lib/viewport.js';
+import { useTrain } from '../train/geometrie.js';
+import { TableTrain } from '../train/TableTrain.js';
 
 export function Duel({ room }: { room: RoomView }) {
+  const train = useTrain();
+  const game = useStore((state) => state.game);
+  if (train && game !== null) return <TableTrain room={room} game={game} />;
+  return <DuelSouple room={room} />;
+}
+
+/** Le duel en disposition souple : téléphone, petite fenêtre. */
+function DuelSouple({ room }: { room: RoomView }) {
   const game = useStore((state) => state.game);
   const shown = useStore((state) => state.shown);
   const beat = useStore((state) => state.beat);
@@ -252,7 +262,7 @@ export function Duel({ room }: { room: RoomView }) {
           grâce à `beat.id`. C'est l'évènement le plus fort du jeu (R70). */}
       <AnimatePresence>
         {cracked !== null && beat !== null && (
-          <Burst key={beat.id} seat={cracked.seat} mine={cracked.seat === me} />
+          <Burst key={beat.id} seat={cracked.seat} mine={cracked.seat === me} foeName={foeName} />
         )}
       </AnimatePresence>
 
@@ -646,8 +656,25 @@ function ResignButton({
  * la grille. On la supprime donc entièrement quand le système demande moins de
  * mouvement, sans rien perdre.
  */
-function Burst({ seat, mine }: { seat: number; mine: boolean }) {
+function Burst({ seat, mine, foeName }: { seat: number; mine: boolean; foeName: string }) {
   if (prefersReducedMotion()) return null;
+  // Celui qui vient de perdre ne voit pas la fanfare du gagnant (audit P3-10) :
+  // une phrase à la couleur de l'adversaire, sans anneaux.
+  if (!mine) {
+    return (
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-80 grid place-items-center"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 1.2, times: [0, 0.2, 0.75, 1] }}
+      >
+        <span className="px-4 text-center font-mono text-2xl font-bold sm:text-4xl" style={{ color: seatAccent(seat) }}>
+          {foeName.toUpperCase()} A PERCÉ VOTRE CODE
+        </span>
+      </motion.div>
+    );
+  }
   const accent = seatAccent(seat);
   const rings = [0, 1, 2];
 
@@ -679,7 +706,7 @@ function Burst({ seat, mine }: { seat: number; mine: boolean }) {
         animate={{ scale: [0.6, 1.12, 1], opacity: [0, 1, 0] }}
         transition={{ duration: 1.2, times: [0, 0.25, 1] }}
       >
-        {mine ? 'CODE CASSÉ' : 'CODE TROUVÉ'}
+        CODE CASSÉ
       </motion.span>
     </motion.div>
   );
