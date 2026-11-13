@@ -17,8 +17,9 @@ import type { CSSProperties, JSX, ReactNode } from 'react';
 
 import type { Attempt, RoomOptions } from '@mastommind/engine';
 
-import { colourLabel, PEG_MS } from '../anim/tokens.js';
+import { colourLabel } from '../anim/tokens.js';
 import type { Draft } from '../lib/duel.js';
+import { revelation, tempoAffichage } from '../lib/tempo.js';
 import { Fiche, Marques } from './Fiche.js';
 import type { Mesures } from './geometrie.js';
 
@@ -91,6 +92,9 @@ export function Plateau({
           const attempt = attempts[index];
           if (attempt !== undefined) {
             const pose = index === latestIndex;
+            // Les fiches tombent aux instants du tempo partagé ; le verdict
+            // (`Marques`) prend la suite, puis les chiffres.
+            const r = pose ? revelation(colonnes, tempoAffichage()) : null;
             return (
               <li
                 key={`p${String(index)}`}
@@ -104,12 +108,12 @@ export function Plateau({
                         colour={colour}
                         label={`Colonne ${String(column + 1)}, ${colourLabel(colour)}`}
                         className={pose ? 'fiche--tombe' : ''}
-                        style={pose ? ({ '--j': column } as CSSProperties) : undefined}
+                        style={r ? ({ '--at': `${String(r.pegsAt[column] ?? 0)}ms` } as CSSProperties) : undefined}
                       />
                     </span>
                   ))}
                 </span>
-                <Marques mark={attempt.mark} colonnes={colonnes} pose={pose} delaiMs={pose ? colonnes * PEG_MS : 0} />
+                <Marques mark={attempt.mark} colonnes={colonnes} pose={pose} />
               </li>
             );
           }

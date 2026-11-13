@@ -4,13 +4,16 @@ import {
   createGame,
   createSeededRng,
   DEFAULT_OPTIONS,
+  eventHoldMs,
+  PACE,
+  revealSchedule,
   viewFor,
   type GameEvent,
   type RoomView,
   type SyncPayload,
 } from '@mastommind/engine';
 
-import { HOLD, PEG_MS, REDUCED_TEMPO } from '../anim/tokens.js';
+import { REDUCED_TEMPO } from '../anim/tokens.js';
 import { createSyncQueue, expand, type Beat, type Scheduler } from './queue.js';
 
 const room: RoomView = {
@@ -53,9 +56,33 @@ describe('expand', () => {
     ]);
   });
 
-  it('laisse à la ligne le temps de se poser avant de rendre son verdict', () => {
+  it('tient une proposition le temps du tempo partagé : pions, pastilles, chiffres, lecture', () => {
     const [beat] = expand(payload([guessMade(0, 0)]));
-    expect(beat?.hold).toBe(HOLD['guess-made'] + 4 * PEG_MS);
+    expect(beat?.hold).toBe(revealSchedule(4).holdMs);
+    // 1 200 ms à 4 colonnes : le battement que le serveur prête au récit.
+    expect(beat?.hold).toBe(1_200);
+  });
+
+  it('cale la durée d’une proposition sur sa largeur', () => {
+    const six: GameEvent = { type: 'guess-made', seat: 0, guess: [0, 1, 2, 3, 4, 5], mark: { exact: 1, colour: 2 }, index: 0 };
+    const [beat] = expand(payload([six]));
+    expect(beat?.hold).toBe(revealSchedule(6).holdMs);
+  });
+
+  it('prend chaque temps de pose au moteur, le même que celui du serveur', () => {
+    const events: GameEvent[] = [
+      { type: 'code-submitted', seat: 0 },
+      { type: 'round-started', round: 1, codersSeat: [0, 1] },
+      { type: 'code-cracked', seat: 1, attempts: 4 },
+      { type: 'attempts-exhausted', seat: 0 },
+      { type: 'round-over', round: 1, winner: 1, codes: [[0, 1, 2, 3], [3, 2, 1, 0]] },
+      { type: 'match-over', winner: 1, scores: [0, 1] },
+    ];
+    const beats = expand(payload(events));
+    expect(beats.slice(0, -1).map((beat) => beat.hold)).toEqual(
+      events.map((event) => eventHoldMs(event, DEFAULT_OPTIONS.colonnes)),
+    );
+    expect(beats[2]?.hold).toBe(PACE.codeCrackedMs);
   });
 
   it('remet les deux historiques à zéro à l’ouverture d’une manche', () => {
@@ -85,7 +112,7 @@ describe('expand', () => {
     const full = expand(payload(events));
     const reduced = expand(payload(events), REDUCED_TEMPO);
     expect(reduced).toHaveLength(full.length);
-    expect(reduced[1]?.hold).toBe(Math.round(HOLD['code-cracked'] * REDUCED_TEMPO));
+    expect(reduced[1]?.hold).toBe(Math.round(PACE.codeCrackedMs * REDUCED_TEMPO));
   });
 
   it('ne descend jamais un temps de pose à zéro, si comprimé soit-il', () => {

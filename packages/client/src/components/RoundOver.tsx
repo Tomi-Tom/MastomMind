@@ -24,9 +24,9 @@
 import { EcranFin } from '@tombp/arcade';
 import { motion } from 'motion/react';
 
-import { opponentOf, type GameView, type RoomView } from '@mastommind/engine';
+import { opponentOf, PACE, type GameView, type RoomView } from '@mastommind/engine';
 
-import { colourLabel, PEG_MS, SPRING } from '../anim/tokens.js';
+import { colourLabel, SPRING } from '../anim/tokens.js';
 import { leaveTable, ready, rematch } from '../lib/actions.js';
 import { matchReason, roundReason, seatAccent } from '../lib/duel.js';
 import { nameAtSeat, selectMe } from '../lib/store.js';
@@ -238,7 +238,7 @@ function CodeReveal({
                 key={column}
                 initial={{ rotateY: 90, opacity: 0 }}
                 animate={{ rotateY: 0, opacity: 1 }}
-                transition={{ ...SPRING.chip, delay: (column * PEG_MS) / 1000 }}
+                transition={{ ...SPRING.chip, delay: (column * PACE.pegStepMs) / 1000 }}
               >
                 <ColourChip
                   colour={colour}

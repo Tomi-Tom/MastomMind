@@ -8,7 +8,7 @@
  * la proposition vient répondre à la question qu'il pose.
  *
  * La ligne se pose **pion par pion** dans le sens de la lecture, et le marquage
- * ne s'allume qu'ensuite (`PEG_MS` par pion, puis la temporisation de `Marks`).
+ * ne s'allume qu'ensuite (tempo partagé du moteur, voir `lib/tempo.ts`).
  * C'est tout le suspense du jeu : on voit ce qu'on a joué avant d'apprendre ce
  * que ça vaut. La file d'affichage tient ce battement assez longtemps pour que
  * le verdict ne double jamais la proposition (voir `queue.ts`).
@@ -25,7 +25,8 @@ import { motion } from 'motion/react';
 
 import type { Attempt } from '@mastommind/engine';
 
-import { colourLabel, PEG_MS, SPRING } from '../anim/tokens.js';
+import { colourLabel, SPRING } from '../anim/tokens.js';
+import { revelation, tempoAffichage } from '../lib/tempo.js';
 import { ColourChip } from './ColourChip.js';
 import { Marks } from './Marks.js';
 
@@ -50,9 +51,11 @@ export function GuessRow({
   accent = 'var(--neon)',
   cracked = false,
 }: GuessRowProps) {
-  // Le verdict attend que toute la ligne soit posée. Sans ce retard, un code de
-  // six colonnes verrait ses pastilles s'allumer sur des pions encore en vol.
-  const verdictDelay = latest ? colonnes * PEG_MS : 0;
+  // Le tempo partagé du moteur : pions, puis pastilles, puis chiffres. Sans
+  // lui, un code de six colonnes verrait ses pastilles s'allumer sur des pions
+  // encore en vol.
+  const r = revelation(colonnes, tempoAffichage());
+  const verdictDelay = latest ? (r.marksAt[0] ?? 0) : 0;
 
   return (
     <motion.li
@@ -82,7 +85,7 @@ export function GuessRow({
         {index + 1}
       </span>
 
-      <Marks mark={attempt.mark} colonnes={colonnes} animate={latest} delayMs={verdictDelay} />
+      <Marks mark={attempt.mark} colonnes={colonnes} animate={latest} />
 
       {/* Rainure : à droite l'ordre compte, à gauche il ne veut rien dire. */}
       <span
@@ -98,7 +101,7 @@ export function GuessRow({
             className="flex"
             initial={latest ? { scale: 0.3, opacity: 0, y: -8 } : false}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            transition={{ ...SPRING.chip, delay: latest ? (column * PEG_MS) / 1000 : 0 }}
+            transition={{ ...SPRING.chip, delay: latest ? (r.pegsAt[column] ?? 0) / 1000 : 0 }}
           >
             <ColourChip
               colour={colour}
