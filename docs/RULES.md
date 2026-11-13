@@ -24,6 +24,7 @@ document et une implémentation, ce document a raison.
 11. [Événements](#11-événements) — R123 à R133
 12. [Déconnexion et abandon](#12-déconnexion-et-abandon) — R134 à R142
 13. [Déterminisme et RNG](#13-déterminisme-et-rng) — R143 à R147
+14. [Le temps à la table](#14-le-temps-à-la-table) — R148 à R156
 
 ---
 
@@ -267,6 +268,16 @@ permutation du code (mêmes couleurs, mêmes multiplicités).
 simultané, les deux (R65) ; en alterné, uniquement le codeur du temps courant
 (R78).
 
+**R54 bis.** **Composition en retard.** Le serveur laisse 60 secondes pour
+composer (`COMPOSE_TIMEOUT_MS`). À l'échéance, un joueur **présent** qui n'a
+rien soumis reçoit un code tiré par le serveur — jamais par le moteur, dont le
+`rng` ne fabrique aucun code (R145) — et **le serveur le dit** : un avis
+`AUTO_CODE` à l'intéressé, un avis en clair à l'adversaire, et
+`RoomView.autoCoded[siège]` vrai jusqu'à la fin du temps courant, pour qui
+recharge. Un joueur absent n'est pas concerné : la table gèle (R137), et le
+battement de cœur (R135 bis) repère la connexion morte qui se faisait passer
+pour présente.
+
 **R55.** `'guessing'` : les décodeurs proposent. Chaque proposition est marquée
 **immédiatement** par le moteur, dans la même transition.
 
@@ -285,8 +296,9 @@ En mode alterné s'ajoute `guessing -> composing` (passage au temps 2, R83).
 revanche est un nouveau match créé par le salon.
 
 **R60.** Une transition n'a lieu que par `applyAction`. Le temps qui passe ne
-change jamais la phase, à la seule exception des délais réseau arbitrés par le
-serveur (R135), qui produisent une action serveur explicite.
+change jamais la phase, à la seule exception des délais arbitrés par le
+serveur — absence (R135) et manche réclamée (R73 bis) —, qui produisent une
+action serveur explicite (`forfeit`, `claimRound`).
 
 **R61.** `applyAction` est **immuable** : elle rend `{ state, events }` sans
 modifier l'état reçu. L'état d'entrée reste utilisable et inchangé après
@@ -337,6 +349,17 @@ adverse est refusée (R117). Elle ne peut ni égaliser, ni renverser le résulta
 `attempts-exhausted` pour son siège. Ce joueur ne peut plus proposer, mais
 **la manche continue** : l'adversaire joue seul jusqu'à trouver ou épuiser.
 
+**R73 bis.** **Réclamer la manche.** Quand un joueur est à court d'essais et
+que l'adversaire, resté connecté, ne propose plus depuis `CLAIM_IDLE_MS`
+(2 minutes), le premier peut **réclamer la manche** (`game:claim`).
+L'adversaire dispose alors de `CLAIM_GRACE_MS` (60 secondes), affichées comme
+une échéance ; une proposition annule la réclamation et remet l'attente à
+zéro. Sans proposition, la manche revient à celui qui l'a réclamée : elle
+compte comme une manche gagnée (`round-over.claimedBy`), et le match peut se
+terminer. Ce n'est pas un chronomètre sur un coup (H6) : rien ne court tant
+que personne ne réclame, et deux joueurs qui cherchent encore n'ont rien à
+réclamer. Une coupure annule la réclamation, et l'attente repart au retour.
+
 **R74.** Si les **deux** épuisent leurs essais sans trouver, la manche est
 **nulle** (`winner: null`).
 
@@ -370,6 +393,12 @@ second décodeur (R84) soit également partagé.
 
 **R81.** Le décodeur du temps courant propose jusqu'à trouver (`exact ===
 colonnes`) ou épuiser ses `essais`.
+
+**R81 bis.** **Réclamer la manche, en alterné.** Le codeur du temps courant n'a
+rien à jouer pendant que l'autre cherche. Si le décodeur ne propose plus depuis
+`CLAIM_IDLE_MS`, le codeur peut réclamer la manche, dans les termes de R73 bis.
+Sans proposition dans `CLAIM_GRACE_MS`, la manche entière revient au codeur,
+temps 2 compris.
 
 **R82.** À la fin du temps 1, le code du temps 1 est **révélé aux deux
 joueurs**, ainsi que le nombre d'essais consommés par le décodeur.
@@ -589,6 +618,15 @@ complète des événements depuis le début reconstitue le résultat du match.
 reconnexion de 60 secondes**. Pendant ce délai, l'état est gelé et conservé :
 aucune phase ne change, aucun essai n'est perdu, l'adversaire est prévenu.
 
+**R135 bis.** **Battement de cœur.** Sur le canal natif, le client envoie un
+`ping` toutes les 15 secondes (`HEARTBEAT_MS`). Une connexion **qui a déjà
+battu** et reste muette 35 secondes (`SERVER_SILENCE_MS`) est fermée par le
+serveur : le joueur passe absent, et R135 s'applique. Le client, de son côté,
+ferme et rouvre une connexion dont le serveur s'est tu 35 secondes
+(`CLIENT_SILENCE_MS`). Un client qui ne bat pas n'est jamais fermé pour son
+silence, et un serveur qui répond « Demande inconnue » au `ping` est tenu pour
+vivant : les deux bouts restent compatibles avec leurs anciennes versions.
+
 **R136.** Une reconnexion dans le délai restitue au joueur exactement
 `viewFor(state, seat)`. La partie reprend là où elle s'était arrêtée, sans
 rejouer ni perdre quoi que ce soit.
@@ -636,3 +674,52 @@ tranche par l'ordre dans lequel les actions lui parviennent.
 
 **R147.** L'état est sérialisable en JSON, sans classe, sans fonction, sans
 référence cyclique. Un état sérialisé puis relu se comporte à l'identique.
+
+---
+
+## 14. Le temps à la table
+
+Ces règles appartiennent au serveur et au client : le moteur ne mesure aucun
+temps (R60, R143). Elles sont rassemblées ici pour qu'aucun chiffre ne vive
+d'un seul côté. Les durées sont dans `packages/engine/src/pacing.ts` et
+`protocol.ts`, partagées par le serveur, le Worker et le client.
+
+**R148.** Aucune échéance sur une proposition (H6), ni en local ni en ligne.
+Seules la composition (R54 bis), l'enchaînement (R97, 60 s), l'absence (R135,
+60 s) et la manche réclamée (R73 bis) sont bornées.
+
+**R149.** Une proposition se révèle **dans cet ordre** : les pions, un à un
+(`PACE.pegStepMs`), puis les pastilles, une à une, après le dernier pion
+(`PACE.markStepMs`), puis les deux chiffres, après la dernière pastille
+(`revealSchedule(colonnes).countAt`). Le verdict ne double jamais la
+proposition.
+
+**R150.** La durée d'affichage d'un évènement est `eventHoldMs(event,
+colonnes)`, et celle d'un lot `narrationMs(events, colonnes)` : le client
+cadence son récit dessus, le serveur s'en sert pour estimer quand l'écran a
+fini de raconter.
+
+**R151.** Le robot ne voit que sa `GameView` (R98) et ne joue jamais à la place
+d'un humain : il occupe un siège que l'hôte lui a donné au salon.
+
+**R152.** Le robot **réfléchit comme un humain** : après le récit du lot qui
+l'a fait attendre (R150), il prend un temps tiré selon une loi log-normale, de
+8 à 40 secondes par proposition, d'autant plus long qu'il reste de codes
+compatibles ; quelques secondes pour composer ou pour enchaîner.
+
+**R153.** La réflexion du robot est un **rendez-vous par siège** : un coup de
+l'adversaire ne la remet pas à zéro. Elle se fige avec la table (R135) et
+reprend avec le temps qui lui restait.
+
+**R154.** Le robot a trois niveaux, choisis au salon par l'hôte, qui diffèrent
+par la **qualité du raisonnement** et non par la vitesse :
+`redoutable` ne joue que des codes compatibles avec toutes ses marques ;
+`joueur` (le défaut) perd de vue certaines marques anciennes et se trompe
+parfois d'un pion ; `debutant` le fait plus souvent. La dernière marque reçue
+n'est jamais oubliée, et une proposition déjà faite n'est jamais rejouée.
+
+**R155.** Le robot ne réclame jamais une manche (R73 bis) : il attend.
+
+**R156.** Le Worker de production (`packages/worker`) monte le même câblage
+que le serveur (`wireGame` sur `ChannelIO`) : ces règles y valent dès qu'il est
+redéployé. Il ne se déploie pas avec Vercel.

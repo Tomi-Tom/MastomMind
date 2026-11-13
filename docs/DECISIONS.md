@@ -99,6 +99,19 @@ configuration impose une nouvelle partie (R14).
 ensuite, jamais alignés sur les colonnes (R32, R33) : l'ordre ne doit jamais
 pouvoir être lu comme une information positionnelle.
 
+**D23 — Le robot réfléchit comme un humain et a trois niveaux.** Il jouait
+toutes les 0,7 s un coup quasi optimal et gagnait un duel simultané en 4 s :
+imbattable, et la course n'avait plus de sens. Il prend désormais 8 à 40 s par
+essai selon ce qui reste à trouver, et ses niveaux se distinguent par le
+raisonnement (oublis, erreurs plausibles), jamais par la vitesse, pour qu'on le
+batte en jouant mieux et non en cliquant plus vite (R152 à R155). Le défaut est
+`joueur`, au niveau d'un humain qui raisonne à la main.
+
+**D24 — Un battement de cœur qui ne casse rien.** La surveillance d'une
+connexion ne s'arme qu'au premier `ping` qu'elle envoie, et un `ping` refusé
+compte comme une réponse : le nouveau client parle à l'ancien Worker, et
+l'ancien client au nouveau, sans qu'aucun ne soit coupé à tort (R135 bis).
+
 ---
 
 ## 2. Hors périmètre
@@ -132,3 +145,15 @@ jeu.
 minuterie pour `'guess'`. Seules `compose` et `ready` — composer un code,
 enchaîner une manche — restent bornées à 60 s, pour qu'une table ne reste pas
 figée si un joueur s'absente.)
+
+Réclamer la manche (R73 bis, R81 bis, 13 novembre 2026) ne contredit pas H6 :
+aucune horloge ne court sur un coup tant que l'adversaire, qui n'a plus rien à
+jouer, ne la réclame pas, et seulement après deux minutes sans proposition.
+C'est le garde-fou qui manquait : sans lui, un joueur connecté qui ne jouait
+plus figeait la table pour toujours.
+
+Vérifié de nouveau le 13 novembre sur `main` : aucune échéance sur `'guess'`,
+et le Worker (`packages/worker/src/index.ts`) appelle `wireGame` de
+`@mastommind/server`, donc le même `RoomManager`. Le chronomètre de 60 s vu en
+production vient d'un Worker déployé avant le 8 septembre : il disparaît au
+prochain `npm run deploy -w @mastommind/worker`.
