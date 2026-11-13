@@ -17,6 +17,7 @@
  * cherché n'y figure pas tant que la manche n'est pas finie (R98).
  */
 
+import type { BotLevel } from './bot.js';
 import type { GameEvent, RoomOptions } from './types.js';
 import type { GameView } from './views.js';
 
@@ -79,6 +80,46 @@ export const MAX_PLAYERS = 2;
  */
 export const RECONNECT_GRACE_MS = 60_000;
 
+/**
+ * Inactivité de l'adversaire au-delà de laquelle on peut **réclamer la manche**
+ * (R73 bis, R81 bis).
+ *
+ * H6 tient toujours : aucune limite sur un coup. Mais quand l'un n'a plus rien
+ * à faire — à court d'essais en simultané, codeur en alterné — et que l'autre
+ * reste connecté sans proposer, la table restait figée pour toujours (audit,
+ * P2-5 : simulé 3 h). Au bout de ce délai sans proposition adverse, celui qui
+ * attend peut réclamer.
+ */
+export const CLAIM_IDLE_MS = 120_000;
+
+/**
+ * Délai laissé à l'adversaire une fois la manche réclamée. Il voit le compte à
+ * rebours dans `RoomView.deadlines` ; une proposition l'annule, son absence
+ * donne la manche à celui qui l'a réclamée.
+ */
+export const CLAIM_GRACE_MS = 60_000;
+
+/**
+ * Battement de cœur du canal natif.
+ *
+ * Le client envoie un `ping` toutes les `HEARTBEAT_MS`. Un réseau qui tombe
+ * sans fermer la connexion (portable en veille, Wi-Fi perdu) restait invisible :
+ * le joueur était cru présent, et le serveur composait à sa place au bout de
+ * 60 s (audit, D4). Désormais :
+ *
+ *  - le client ferme lui-même une connexion restée muette `CLIENT_SILENCE_MS`,
+ *    et se reconnecte ;
+ *  - le serveur ferme un client **qui a déjà battu** et se tait
+ *    `SERVER_SILENCE_MS` : le joueur passe absent, la table gèle (R135).
+ *
+ * Compatible dans les deux sens : l'ancien Worker répond à `ping` par « Demande
+ * inconnue », ce qui suffit à prouver qu'il vit ; et un ancien client, qui ne
+ * bat pas, n'est jamais fermé pour son silence.
+ */
+export const HEARTBEAT_MS = 15_000;
+export const CLIENT_SILENCE_MS = 35_000;
+export const SERVER_SILENCE_MS = 35_000;
+
 /** Réponse d'un accusé de réception : soit la donnée, soit un message d'erreur. */
 export type Ack<T> = { ok: true; data: T } | { ok: false; error: string; code?: string };
 
@@ -97,6 +138,8 @@ export interface PlayerInfo {
   isBot: boolean;
   /** Robot qui joue temporairement à la place d'un joueur déconnecté. */
   standIn: boolean;
+  /** Niveau du robot (`isBot`), `null` ou absent pour un humain. */
+  botLevel?: BotLevel | null;
   /**
    * Horodatage serveur de fin du délai de reconnexion, `null` si le joueur est
    * présent. Le client s'en sert pour afficher le compte à rebours d'absence.
@@ -129,6 +172,25 @@ export interface RoomView {
   deadlines: (number | null)[];
   /** Durée pleine de la minuterie courante, pour dessiner une barre qui se vide. */
   deadlineDurationMs: number | null;
+  /**
+   * **Indexé par siège** (et non par l'ordre de `players`) : instant serveur à
+   * partir duquel ce siège peut réclamer la manche (`game:claim`), ou `null`
+   * s'il n'a rien à réclamer. Le bouton « Réclamer la manche » s'affiche quand
+   * `serverNow` l'a dépassé et que `claimedBy` est `null` (R73 bis, R81 bis).
+   */
+  claimableAt?: (number | null)[];
+  /**
+   * Siège qui a réclamé la manche, `null` sinon. L'adversaire a alors une
+   * échéance dans `deadlines` : « Tom attend votre proposition ».
+   */
+  claimedBy?: number | null;
+  /**
+   * **Indexé par siège** : ce siège n'a pas composé à temps, et le code de la
+   * manche (ou du temps) en cours a été tiré par le serveur (R54 bis). Le joueur
+   * l'apprend aussi par un avis `AUTO_CODE` ; ce champ le lui redit après un
+   * rechargement.
+   */
+  autoCoded?: boolean[];
 }
 
 /**
@@ -178,7 +240,16 @@ export interface ClientToServerEvents {
     ack: (result: Ack<JoinResult>) => void,
   ) => void;
   'room:seat': (payload: { seat: number }, ack: (result: Ack<null>) => void) => void;
-  'room:add-bot': (payload: { seat: number }, ack: (result: Ack<null>) => void) => void;
+  /** `level` facultatif : `DEFAULT_BOT_LEVEL` sinon. */
+  'room:add-bot': (
+    payload: { seat: number; level?: BotLevel },
+    ack: (result: Ack<null>) => void,
+  ) => void;
+  /** Change le niveau du robot, au salon et par l'hôte seul. */
+  'room:bot-level': (
+    payload: { level: BotLevel; seat?: number },
+    ack: (result: Ack<null>) => void,
+  ) => void;
   'room:remove-bot': (payload: { seat: number }, ack: (result: Ack<null>) => void) => void;
   /** Options brutes : le serveur les passe par `sanitizeOptions` (R20). */
   'room:options': (payload: { options: unknown }, ack: (result: Ack<null>) => void) => void;
@@ -191,6 +262,13 @@ export interface ClientToServerEvents {
   'game:guess': (payload: { guess: number[] }, ack: (result: Ack<null>) => void) => void;
   /** Enchaîner sur la manche suivante (R97). */
   'game:ready': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  /** Réclamer la manche à un adversaire inactif (R73 bis, R81 bis). */
+  'game:claim': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  /**
+   * Battement de cœur (`HEARTBEAT_MS`). Répondu par la façade du canal natif
+   * elle-même, sans toucher au jeu.
+   */
+  ping: (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   /** Abandon explicite : même effet qu'un délai dépassé (R140). */
   'game:resign': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
 }

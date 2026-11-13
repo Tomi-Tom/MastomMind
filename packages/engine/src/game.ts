@@ -440,6 +440,56 @@ function applyReady(state: GameState, seat: number): GameStep {
 }
 
 /* ------------------------------------------------------------------ */
+/* Manche réclamée                                                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ce siège peut-il réclamer la manche, si l'adversaire tarde ?
+ *
+ * Seulement quand **il n'a plus rien à faire** et que tout dépend de l'autre :
+ * en simultané, il est à court d'essais et l'adversaire cherche encore (R73) ;
+ * en alterné, il est codeur et le décodeur du temps courant cherche (R81). Le
+ * moteur ne mesure aucun temps (R60) : le délai d'inactivité appartient au
+ * serveur, qui seul décide qu'il est écoulé.
+ */
+export function claimableBy(state: GameState, seat: number): boolean {
+  if (state.phase !== 'guessing' || !isSeat(seat)) return false;
+  const decoders = decodersFor(state);
+  const other = opponentOf(seat);
+  const idle = !decoders.includes(seat) || isDone(state, seat);
+  return idle && decoders.includes(other) && !isDone(state, other);
+}
+
+/**
+ * La manche réclamée (R73 bis, R81 bis).
+ *
+ * L'adversaire est resté connecté sans proposer pendant le délai que le
+ * serveur lui a laissé : la manche revient au siège qui l'a réclamée, et
+ * compte comme une manche gagnée — c'est ce qui la distingue d'un forfait, qui
+ * ne fabrique aucune manche (R138). Les codes sont révélés et le match peut se
+ * terminer, exactement comme pour une manche jouée jusqu'au bout.
+ *
+ * Comme `forfeit`, c'est une entrée du serveur et non une action de joueur :
+ * elle ne passe pas par `applyAction`, et un client ne peut pas la demander
+ * pour l'autre.
+ */
+export function claimRound(state: GameState, claimant: number): GameStep {
+  if (!isSeat(claimant)) {
+    throw new IllegalActionError('BAD_SEAT', `Siège inconnu : ${String(claimant)}`);
+  }
+  if (!claimableBy(state, claimant)) {
+    throw new IllegalActionError('WRONG_PHASE', 'Aucune manche à réclamer ici');
+  }
+  const step = endRound(state, claimant, []);
+  return {
+    state: step.state,
+    events: step.events.map((event) =>
+      event.type === 'round-over' ? { ...event, claimedBy: claimant } : event,
+    ),
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Forfait                                                             */
 /* ------------------------------------------------------------------ */
 

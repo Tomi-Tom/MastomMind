@@ -19,12 +19,20 @@ import { randomInt, randomUUID } from 'node:crypto';
 import {
   ALL_SEATS,
   applyAction,
+  botThinkMs,
   chooseAction,
+  CLAIM_GRACE_MS,
+  CLAIM_IDLE_MS,
+  claimableBy,
+  claimRound,
   createGame,
+  DEFAULT_BOT_LEVEL,
   forfeit,
   IllegalActionError,
+  isBotLevel,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  narrationMs,
   opponentOf,
   randomCode,
   RECONNECT_GRACE_MS,
@@ -32,6 +40,7 @@ import {
   sanitizeOptions,
   viewFor,
   type Action,
+  type BotLevel,
   type BotMemory,
   type GameEvent,
   type GameState,
@@ -100,8 +109,6 @@ const RATE_WINDOW_MS = 60_000;
 /** Longueur maximale acceptée pour un tableau reçu du réseau, avant analyse. */
 const MAX_SEQUENCE_LENGTH = 64;
 
-/** Temps de réflexion simulé du robot, pour que la table respire. */
-const DEFAULT_BOT_DELAY_MS = 700;
 
 /** Noms de robots, dans l'ordre où ils s'installent. */
 const BOT_NAMES = ['Caramel', 'Éclair', 'Tempête', 'Bijou'];
@@ -121,13 +128,20 @@ const MAX_NAME_LENGTH = 16;
 const rng: Rng = { nextInt: (maxExclusive: number) => randomInt(0, maxExclusive) };
 
 /**
- * Réflexion du robot. Lue à chaque appel plutôt qu'au chargement du module : le
- * scénario de bout en bout doit pouvoir accélérer les robots sans avoir à
- * ordonner ses imports.
+ * Réflexion forcée du robot, pour les tests et les scénarios de bout en bout.
+ *
+ * Sans cette variable, le robot réfléchit comme un humain : de 8 à 40 s par
+ * essai selon ce qui reste à trouver (`botThinkMs`), après le temps que l'écran
+ * met à raconter le coup précédent (`narrationMs`). Il jouait toutes les 0,7 s
+ * et cassait un code 4 × 6 en 4 s (audit, P1-2). Lue à chaque appel plutôt
+ * qu'au chargement du module : un scénario doit pouvoir accélérer les robots
+ * sans avoir à ordonner ses imports.
  */
-function botDelayMs(): number {
-  const raw = Number(process.env.MASTOMMIND_BOT_DELAY_MS);
-  const base = Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_BOT_DELAY_MS;
+function forcedBotDelayMs(): number | null {
+  const raw = process.env.MASTOMMIND_BOT_DELAY_MS;
+  if (raw === undefined || raw === '') return null;
+  const base = Number(raw);
+  if (!Number.isFinite(base) || base < 0) return null;
   return Math.round(base * (0.8 + Math.random() * 0.4));
 }
 
@@ -191,6 +205,19 @@ interface ServerPlayer {
    */
   actionLeft: number | null;
   botTimer: NodeJS.Timeout | null;
+  /** Niveau du robot, `null` pour un humain. */
+  botLevel: BotLevel | null;
+  /**
+   * Rendez-vous du robot : la signature de l'attente pour laquelle il réfléchit,
+   * l'instant où il jouera, et le temps restant si la table a gelé.
+   *
+   * Tant que la signature ne change pas, la réflexion **continue** : jadis,
+   * chaque coup de l'humain réarmait le robot, et un humain qui proposait
+   * toutes les 0,5 s ne lui laissait qu'un essai en 7 s (audit, P1-2).
+   */
+  botKey: string | null;
+  botDue: number | null;
+  botLeft: number | null;
   /**
    * Mémoire du robot : l'ensemble des codes encore compatibles. Le moteur la
    * rend explicitement pour que le serveur puisse la ranger ici plutôt que de
@@ -209,6 +236,30 @@ interface Room {
   /** Origine de la création, pour le bridage. */
   origin: string;
   emptySince: number | null;
+  /** Manche réclamable ou réclamée (R73 bis, R81 bis), `null` sinon. */
+  claim: Claim | null;
+  /** Sièges dont le code du temps en cours a été tiré par le serveur (R54 bis). */
+  autoCoded: { key: string; seats: number[] } | null;
+}
+
+/**
+ * Une manche qui dépend d'un seul joueur, l'autre n'ayant plus rien à faire.
+ *
+ * `key` résume l'avancée de la manche : la moindre proposition la change, et
+ * remet à zéro l'attente. Ni rangée ni restaurée : une table relue est gelée,
+ * et le gel efface toute réclamation — on recompte les deux minutes au retour.
+ */
+interface Claim {
+  key: string;
+  /** Celui qui attend, et peut réclamer. */
+  claimant: number;
+  /** Celui dont tout dépend. */
+  idle: number;
+  /** Début de l'attente, horloge serveur. */
+  since: number;
+  /** Échéance laissée à `idle` une fois la manche réclamée, `null` avant. */
+  deadline: number | null;
+  timer: NodeJS.Timeout | null;
 }
 
 export interface Emitter {
@@ -249,6 +300,8 @@ export interface StoredPlayer {
   name: string;
   seat: number;
   isBot: boolean;
+  /** Niveau du robot ; absent des instantanés d'avant les niveaux. */
+  botLevel?: BotLevel | null;
   /**
    * L'attente en cours et le temps qu'il lui restait. Sans eux, un joueur
    * retrouverait son compte à rebours au maximum après chaque redéploiement —
@@ -351,6 +404,12 @@ export function sanitizeSeat(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= MAX_PLAYERS) {
     throw new RoomError('Siège invalide', 'BAD_SEAT');
   }
+  return raw;
+}
+
+/** Niveau de robot reçu du réseau (`BOT_LEVELS`). */
+export function sanitizeBotLevel(raw: unknown): BotLevel {
+  if (!isBotLevel(raw)) throw new RoomError('Niveau de robot inconnu', 'BAD_BOT_LEVEL');
   return raw;
 }
 
@@ -491,6 +550,7 @@ export class RoomManager {
           name: player.name,
           seat: player.seat,
           isBot: player.isBot,
+          botLevel: player.botLevel,
           actionKey: player.actionKey,
           // Le temps restant se lit sur l'échéance quand la minuterie court.
           actionLeft:
@@ -534,6 +594,11 @@ export class RoomManager {
         options: safeOptions(stored.options),
         players: stored.players.map((player) => ({
           ...this.blankPlayer(player.name, player.seat, null, player.isBot),
+          botLevel: player.isBot
+            ? isBotLevel(player.botLevel)
+              ? player.botLevel
+              : DEFAULT_BOT_LEVEL
+            : null,
           id: player.id,
           token: player.token,
           actionKey: player.actionKey,
@@ -544,6 +609,8 @@ export class RoomManager {
         // Vide jusqu'à ce que quelqu'un revienne : sans cela, une table
         // abandonnée avant l'arrêt ne serait plus jamais recyclée.
         emptySince: Date.now(),
+        claim: null,
+        autoCoded: null,
       };
 
       if (room.status === 'playing') {
@@ -606,6 +673,8 @@ export class RoomManager {
       game: null,
       origin,
       emptySince: null,
+      claim: null,
+      autoCoded: null,
     };
     const host = this.addPlayer(room, socketId, player);
     room.hostId = host.id;
@@ -696,7 +765,7 @@ export class RoomManager {
    * Une table compte deux sièges : il n'y a donc jamais qu'un robot, et jamais
    * de table entièrement automatique.
    */
-  addBot(socketId: string, requested?: unknown): void {
+  addBot(socketId: string, requested?: unknown, level?: unknown): void {
     const { room, player } = this.requireSession(socketId);
     // Composer la table est une décision d'hôte : sans ce garde-fou, l'invité
     // peut retirer le robot juste avant le lancement et bloquer la partie.
@@ -710,7 +779,24 @@ export class RoomManager {
 
     const taken = new Set(room.players.map((candidate) => candidate.name));
     const name = BOT_NAMES.find((candidate) => !taken.has(candidate)) ?? 'Robot';
-    room.players.push(this.blankPlayer(name, seat, null, true));
+    const bot = this.blankPlayer(name, seat, null, true);
+    bot.botLevel = level === undefined ? DEFAULT_BOT_LEVEL : sanitizeBotLevel(level);
+    room.players.push(bot);
+    this.broadcast(room, []);
+  }
+
+  /** Change le niveau du robot, au salon et par l'hôte seul. */
+  setBotLevel(socketId: string, level: unknown, requested?: unknown): void {
+    const wanted = sanitizeBotLevel(level);
+    const { room, player } = this.requireSession(socketId);
+    if (player.id !== room.hostId) throw new RoomError('Seul l’hôte gère le robot');
+    if (room.status !== 'lobby') throw new RoomError('La partie est en cours');
+    const seat = requested === undefined ? null : sanitizeSeat(requested);
+    const bot = room.players.find(
+      (candidate) => candidate.isBot && (seat === null || candidate.seat === seat),
+    );
+    if (!bot) throw new RoomError('Aucun robot à cette place');
+    bot.botLevel = wanted;
     this.broadcast(room, []);
   }
 
@@ -795,6 +881,37 @@ export class RoomManager {
     const clean = sanitizeSequence(guess, 'Proposition');
     const { room, player } = this.requireSession(socketId);
     this.runAction(room, player.seat, { type: 'guess', guess: clean });
+  }
+
+  /**
+   * Réclamer la manche (R73 bis, R81 bis).
+   *
+   * Permis à celui qui n'a plus rien à faire, quand l'adversaire n'a pas
+   * proposé depuis `CLAIM_IDLE_MS`. L'adversaire reçoit alors une échéance de
+   * `CLAIM_GRACE_MS` : une proposition l'annule, son absence donne la manche.
+   * Aucun chrono sur un coup ordinaire pour autant (H6) : rien ne court tant
+   * que personne ne réclame.
+   */
+  claim(socketId: string): void {
+    const { room, player } = this.requireSession(socketId);
+    if (!room.game || room.status !== 'playing') throw new RoomError('Aucune partie en cours');
+    const claim = room.claim;
+    if (!claim || claim.claimant !== player.seat) {
+      throw new RoomError('Il n’y a rien à réclamer', 'NOTHING_TO_CLAIM');
+    }
+    if (claim.deadline !== null) throw new RoomError('La manche est déjà réclamée', 'ALREADY_CLAIMED');
+    if (Date.now() < claim.since + CLAIM_IDLE_MS) {
+      throw new RoomError('Laissez-lui encore un peu de temps', 'CLAIM_TOO_EARLY');
+    }
+    const idle = room.players.find((candidate) => candidate.seat === claim.idle);
+    claim.deadline = Date.now() + CLAIM_GRACE_MS;
+    claim.timer = later(() => this.onClaimExpired(room, claim), CLAIM_GRACE_MS);
+    this.noticeAll(
+      room,
+      `${player.name} réclame la manche : ${idle?.name ?? 'l’adversaire'} a une minute pour proposer`,
+      'info',
+    );
+    this.broadcast(room, []);
   }
 
   /** Enchaîner sur la manche suivante (R97). */
@@ -955,6 +1072,10 @@ export class RoomManager {
       actionKey: null,
       actionLeft: null,
       botTimer: null,
+      botLevel: isBot ? DEFAULT_BOT_LEVEL : null,
+      botKey: null,
+      botDue: null,
+      botLeft: null,
       botMemory: null,
     };
   }
@@ -983,6 +1104,8 @@ export class RoomManager {
   private resetPlayerGameState(player: ServerPlayer): void {
     this.clearPlayerTimers(player);
     player.botMemory = null;
+    player.botKey = null;
+    player.botLeft = null;
     player.actionKey = null;
     player.actionLeft = null;
     player.disconnectedUntil = null;
@@ -1010,7 +1133,7 @@ export class RoomManager {
   /** Recalcule les minuteries et diffuse le nouvel état après chaque action. */
   private afterGameChange(room: Room, events: GameEvent[]): void {
     if (room.game?.phase === 'match-over') room.status = 'finished';
-    this.armTimers(room);
+    this.armTimers(room, events);
     this.broadcast(room, events);
   }
 
@@ -1027,23 +1150,30 @@ export class RoomManager {
 
   /**
    * Arme ce qui doit tourner à cet instant : rien hors partie, rien quand la
-   * table est gelée, sinon l'échéance de chaque siège qui doit jouer et, le cas
-   * échéant, le robot.
+   * table est gelée, sinon l'échéance de chaque siège qui doit jouer, la
+   * réflexion du robot et la réclamation éventuelle.
+   *
+   * `events` est le lot qui vient d'être produit : le robot attend que l'écran
+   * l'ait raconté avant de commencer à réfléchir (`narrationMs`).
    */
-  private armTimers(room: Room): void {
+  private armTimers(room: Room, events: readonly GameEvent[] = []): void {
     const game = room.game;
     this.clearTimers(room);
-    if (!game || room.status !== 'playing' || this.frozen(room)) return;
+    if (!game || room.status !== 'playing' || this.frozen(room)) {
+      this.pauseBots(room);
+      this.cancelClaim(room);
+      return;
+    }
 
     for (const player of room.players) {
       const view = viewFor(game, player.seat);
       const waiting = waitingFor(view);
-      if (waiting === null) continue;
 
       if (player.isBot) {
-        player.botTimer = later(() => this.playBot(room, player), botDelayMs());
+        this.armBot(room, player, view, waiting, events);
         continue;
       }
+      if (waiting === null) continue;
       const key = waitingKey(view, waiting);
       if (key !== player.actionKey) {
         player.actionKey = key;
@@ -1057,11 +1187,129 @@ export class RoomManager {
       player.actionDuration = timeout;
       player.actionTimer = later(() => this.onActionTimeout(room, player, waiting), delay);
     }
+    this.armClaim(room, game);
+  }
+
+  /**
+   * Le rendez-vous du robot.
+   *
+   * Une attente neuve (son propre coup, une manche qui s'ouvre) lui donne une
+   * réflexion neuve, comptée après le récit du lot qui l'a fait naître. Une
+   * attente inchangée garde sa minuterie : les coups de l'adversaire ne le
+   * réarment plus. Après un gel, il reprend avec le temps qui lui restait.
+   */
+  private armBot(
+    room: Room,
+    player: ServerPlayer,
+    view: GameView,
+    waiting: Waiting | null,
+    events: readonly GameEvent[],
+  ): void {
+    if (waiting === null) {
+      if (player.botTimer) clearTimeout(player.botTimer);
+      player.botTimer = null;
+      player.botKey = null;
+      player.botDue = null;
+      player.botLeft = null;
+      return;
+    }
+    const key = waitingKey(view, waiting);
+    if (key === player.botKey && player.botTimer !== null) return;
+
+    let delay: number;
+    if (key === player.botKey && player.botLeft !== null) {
+      delay = player.botLeft;
+    } else {
+      const forced = forcedBotDelayMs();
+      if (forced !== null) {
+        delay = forced;
+      } else {
+        const thought = botThinkMs(
+          view,
+          rng,
+          player.botLevel ?? DEFAULT_BOT_LEVEL,
+          player.botMemory ?? undefined,
+        );
+        if (thought.memory) player.botMemory = thought.memory;
+        delay = narrationMs(events, view.options.colonnes) + thought.ms;
+      }
+    }
+    player.botKey = key;
+    player.botLeft = null;
+    player.botDue = Date.now() + delay;
+    player.botTimer = later(() => this.playBot(room, player), delay);
+  }
+
+  /** Table gelée : chaque robot garde le temps de réflexion qu'il lui restait. */
+  private pauseBots(room: Room): void {
+    for (const player of room.players) {
+      if (!player.isBot || player.botTimer === null) continue;
+      clearTimeout(player.botTimer);
+      player.botTimer = null;
+      player.botLeft = player.botDue === null ? null : Math.max(0, player.botDue - Date.now());
+      player.botDue = null;
+    }
+  }
+
+  /**
+   * Repère la manche qui ne dépend plus que d'un joueur (R73 bis, R81 bis).
+   *
+   * Seul un humain réclame : le robot est patient, et un humain qui réfléchit
+   * longtemps contre la machine n'a pas à voir surgir un compte à rebours.
+   */
+  private armClaim(room: Room, game: GameState): void {
+    const claimant = room.players.find(
+      (player) => !player.isBot && claimableBy(game, player.seat),
+    );
+    if (!claimant) {
+      this.cancelClaim(room);
+      return;
+    }
+    const key = [game.round, game.leg, ...ALL_SEATS.map((seat) => game.attempts[seat]?.length ?? 0)].join(':');
+    if (room.claim?.key === key && room.claim.claimant === claimant.seat) return;
+    this.cancelClaim(room);
+    room.claim = {
+      key,
+      claimant: claimant.seat,
+      idle: opponentOf(claimant.seat),
+      since: Date.now(),
+      deadline: null,
+      timer: null,
+    };
+  }
+
+  private cancelClaim(room: Room): void {
+    if (room.claim?.timer) clearTimeout(room.claim.timer);
+    room.claim = null;
+  }
+
+  /** L'adversaire n'a pas proposé dans le délai : la manche revient à qui l'a réclamée. */
+  private onClaimExpired(room: Room, claim: Claim): void {
+    claim.timer = null;
+    const game = room.game;
+    if (room.claim !== claim || !game || room.status !== 'playing' || this.frozen(room)) return;
+    room.claim = null;
+    const claimant = room.players.find((player) => player.seat === claim.claimant);
+    const idle = room.players.find((player) => player.seat === claim.idle);
+    try {
+      const step = claimRound(game, claim.claimant);
+      this.noticeAll(
+        room,
+        `${idle?.name ?? 'L’adversaire'} n’a pas proposé à temps : la manche revient à ${claimant?.name ?? 'son adversaire'}`,
+        'info',
+      );
+      room.game = step.state;
+      this.afterGameChange(room, step.events);
+    } catch (error) {
+      console.error('Réclamation impossible :', error);
+      this.armTimers(room);
+    }
   }
 
   /**
    * Éteint les minuteries d'action en **mémorisant le temps restant** : quand
    * la table repart, chacun retrouve son horloge là où elle s'était arrêtée.
+   * Les robots et la réclamation ont leurs propres règles, ci-dessus.
    */
   private clearTimers(room: Room): void {
     for (const player of room.players) {
@@ -1072,8 +1320,6 @@ export class RoomManager {
       player.actionTimer = null;
       player.actionDeadline = null;
       player.actionDuration = null;
-      if (player.botTimer) clearTimeout(player.botTimer);
-      player.botTimer = null;
     }
   }
 
@@ -1083,6 +1329,7 @@ export class RoomManager {
     if (player.graceTimer) clearTimeout(player.graceTimer);
     player.actionTimer = null;
     player.botTimer = null;
+    player.botDue = null;
     player.graceTimer = null;
     player.actionDeadline = null;
     player.actionDuration = null;
@@ -1119,17 +1366,39 @@ export class RoomManager {
     }
     try {
       switch (waiting) {
-        case 'compose':
-          this.noticeAll(
-            room,
-            `${player.name} n’a pas composé à temps : le serveur a tiré un code au hasard`,
-            'info',
-          );
+        case 'compose': {
+          // Le serveur compose à la place d'un joueur **présent** — un absent
+          // gèle la table (R137), et le battement de cœur repère désormais la
+          // connexion morte qui se faisait passer pour présente. Il le dit :
+          // à l'intéressé par un avis qu'il peut reconnaître (`AUTO_CODE`), à
+          // l'autre en clair, et dans `RoomView.autoCoded` pour qui recharge
+          // (R54 bis).
+          const key = `${String(game.round)}:${String(game.leg)}`;
+          const seats = room.autoCoded?.key === key ? room.autoCoded.seats : [];
+          room.autoCoded = { key, seats: [...seats, player.seat] };
+          for (const each of room.players) {
+            if (!each.socketId) continue;
+            if (each === player) {
+              this.emitter.notice(
+                each.socketId,
+                'Le temps de composer est écoulé : le serveur a tiré votre code au hasard',
+                'info',
+                'AUTO_CODE',
+              );
+            } else {
+              this.emitter.notice(
+                each.socketId,
+                `${player.name} n’a pas composé à temps : le serveur a tiré son code au hasard`,
+                'info',
+              );
+            }
+          }
           this.runAction(room, player.seat, {
             type: 'submit-code',
             code: randomCode(game.options, rng),
           });
           return;
+        }
         case 'ready':
           this.runAction(room, player.seat, { type: 'ready' });
           return;
@@ -1182,7 +1451,12 @@ export class RoomManager {
     const game = room.game;
     if (!game || room.status !== 'playing' || !player.isBot) return;
     try {
-      const step = chooseAction(viewFor(game, player.seat), rng, player.botMemory ?? undefined);
+      const step = chooseAction(
+        viewFor(game, player.seat),
+        rng,
+        player.botMemory ?? undefined,
+        player.botLevel ?? DEFAULT_BOT_LEVEL,
+      );
       player.botMemory = step.memory;
       if (step.action === null) return;
       this.runAction(room, player.seat, step.action);
@@ -1254,6 +1528,8 @@ export class RoomManager {
   }
 
   private roomView(room: Room): RoomView {
+    const claim = room.claim;
+    const autoKey = room.game ? `${String(room.game.round)}:${String(room.game.leg)}` : null;
     const players: PlayerInfo[] = room.players.map((player) => ({
       id: player.id,
       name: player.name,
@@ -1261,6 +1537,7 @@ export class RoomManager {
       connected: player.isBot || player.socketId !== null,
       isHost: player.id === room.hostId,
       isBot: player.isBot,
+      botLevel: player.isBot ? (player.botLevel ?? DEFAULT_BOT_LEVEL) : null,
       // Personne ne joue jamais à la place d'un joueur déconnecté : la table
       // gèle et attend (R135). Le champ existe dans le contrat partagé, il
       // reste faux ici — et c'est une propriété, pas un oubli.
@@ -1278,9 +1555,25 @@ export class RoomManager {
       reconnectGraceMs: DISCONNECT_GRACE_MS,
       // Les minuteries que le serveur tient déjà pour reprendre la main sur un
       // joueur absent. Sans les diffuser, le tour passerait sans prévenir.
-      deadlines: room.players.map((player) => player.actionDeadline),
+      // L'échéance d'une manche réclamée s'affiche comme les autres, chez
+      // celui qui doit proposer : « Tom attend votre proposition ».
+      deadlines: room.players.map(
+        (player) =>
+          player.actionDeadline ??
+          (claim?.deadline != null && claim.idle === player.seat ? claim.deadline : null),
+      ),
       deadlineDurationMs:
-        room.players.find((player) => player.actionDuration !== null)?.actionDuration ?? null,
+        room.players.find((player) => player.actionDuration !== null)?.actionDuration ??
+        (claim?.deadline != null ? CLAIM_GRACE_MS : null),
+      claimableAt: ALL_SEATS.map((seat) =>
+        claim && claim.claimant === seat && claim.deadline === null
+          ? claim.since + CLAIM_IDLE_MS
+          : null,
+      ),
+      claimedBy: claim?.deadline != null ? claim.claimant : null,
+      autoCoded: ALL_SEATS.map(
+        (seat) => autoKey !== null && room.autoCoded?.key === autoKey && room.autoCoded.seats.includes(seat),
+      ),
     };
   }
 
