@@ -28,21 +28,23 @@ describe('Home — le cadre commun', () => {
   });
 
   /**
-   * Un filet, pas un TDD : il doit passer avant comme après le changement de
-   * gabarit. La vignette pédagogique est ce que l'audit protège
-   * explicitement (« ce qu'il ne faut PAS casser », point 5) — elle enseigne
-   * la seule règle qui compte, et le dos de boîte n'a pas le droit de
-   * l'emporter avec le reste.
-   *
-   * Le plan interrogeait `getByText(/combien/)` : depuis que le pitch vient du
-   * catalogue, « combien » y apparaît deux fois et la requête trouve trois
-   * éléments. On vise donc les deux mots en gras de la vignette, qui
-   * n'appartiennent qu'à elle.
+   * La vignette pédagogique est ce que l'audit protège explicitement (« ce
+   * qu'il ne faut PAS casser », point 5) : elle enseigne la seule règle qui
+   * compte. Dans le hall de gare, c'est l'affiche « Avis aux voyageurs » —
+   * un code, un verdict (pions et deux nombres), et la phrase.
    */
-  it('conserve la vignette pédagogique « combien, jamais où » dans le nouveau gabarit', () => {
+  it('conserve la vignette pédagogique « combien, jamais où » sur l’affiche du hall', () => {
     render(<Home initialCode="" />);
+    const avis = screen.getByRole('complementary', { name: /avis aux voyageurs/i });
+    expect(avis).toHaveTextContent(/combien/);
     expect(screen.getByText('combien', { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByText('où', { selector: 'strong' })).toBeInTheDocument();
-    expect(screen.getByText('●● 2')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /2 bien placés, 1 mal placé/ })).toBeInTheDocument();
+  });
+
+  it('pose le code de l’invitation dans les palettes de la ligne « Rejoindre »', () => {
+    render(<Home initialCode="kbrt" />);
+    expect(screen.getByLabelText('Code de la table')).toHaveValue('KBRT');
+    expect(screen.getByRole('img', { name: 'REJOINDRE KBRT' })).toBeInTheDocument();
   });
 });

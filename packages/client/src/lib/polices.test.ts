@@ -2,7 +2,7 @@
  * Les polices, vérifiées dans la feuille plutôt qu'à l'œil.
  *
  * Deux choses à tenir, et aucune n'est visible depuis un rendu : que les trois
- * familles de la salle d'écoute soient bien importées, et que l'ancienne
+ * familles du Train de nuit soient bien importées, et que l'ancienne
  * identité ait vraiment disparu — une police oubliée ne se voit pas, elle se
  * télécharge.
  *
@@ -21,15 +21,18 @@ import { describe, expect, it } from 'vitest';
 const CSS = readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8');
 
 describe('polices — sous-ensemble latin seulement (poids de page)', () => {
-  it('importe Space Mono, Inter Tight et Oswald', () => {
-    expect(CSS).toMatch(/space-mono/);
-    expect(CSS).toMatch(/inter-tight/);
-    expect(CSS).toMatch(/oswald/);
+  it('importe Antonio, Encode Sans Semi Condensed et Courier Prime (le Train de nuit)', () => {
+    expect(CSS).toMatch(/@fontsource\/antonio/);
+    expect(CSS).toMatch(/@fontsource\/encode-sans-semi-condensed/);
+    expect(CSS).toMatch(/@fontsource\/courier-prime/);
   });
 
-  it('ne référence plus JetBrains Mono ni Outfit (l’ancienne identité)', () => {
+  it('ne charge plus les polices des identités précédentes', () => {
     expect(CSS).not.toMatch(/jetbrains-mono/);
     expect(CSS).not.toMatch(/fontsource-variable\/outfit/);
+    expect(CSS).not.toMatch(/@fontsource\/space-mono/);
+    expect(CSS).not.toMatch(/@fontsource\/inter-tight/);
+    expect(CSS).not.toMatch(/@fontsource\/oswald/);
   });
 
   it('n’importe que des feuilles latines', () => {

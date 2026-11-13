@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App.js';
+import { qualite } from './lib/qualite/index.js';
 import { Rideaux } from './components/Rideaux.js';
 import './styles.css';
 
@@ -10,6 +11,10 @@ const container = document.getElementById('root');
 if (container === null) {
   throw new Error('Point de montage introuvable : #root');
 }
+
+// Le palier de rendu : estimé tout de suite, sondé une seconde et demie plus
+// tard, puis surveillé. Il publie `data-palier` et `data-mouvement` sur la racine.
+qualite().demarrer();
 
 createRoot(container).render(
   <StrictMode>
