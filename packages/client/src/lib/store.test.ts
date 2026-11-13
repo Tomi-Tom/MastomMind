@@ -57,20 +57,18 @@ beforeEach(() => {
 });
 
 describe('manche réclamée', () => {
-  it('annonce le coup de sifflet quand la réclamation commence', () => {
+  it('siffle une fois quand la réclamation commence, pas à chaque sync ni au rechargement', () => {
+    const coups: unknown[] = [];
+    const ecoute = (event: Event) => coups.push((event as CustomEvent).detail);
+    window.addEventListener('mastommind:sifflet', ecoute);
     const store = useStore.getState();
+    store.applyState(payload(room({ claimedBy: 1 }))); // rechargement en pleine réclamation
     store.applyState(payload(room()));
     store.applyState(payload(room({ claimedBy: 0, deadlines: [null, 61_000] })));
-    const [annonce] = useStore.getState().announcements;
-    expect(annonce?.text).toMatch(/siffle/i);
-    expect(annonce?.detail).toContain('Tom');
-    expect(annonce?.detail).toContain('Margot');
-  });
-
-  it('ne resiffle pas à chaque sync de la même réclamation', () => {
-    const store = useStore.getState();
-    store.applyState(payload(room({ claimedBy: 0 })));
-    store.applyState(payload(room({ claimedBy: 0 })));
+    store.applyState(payload(room({ claimedBy: 0, deadlines: [null, 61_000] })));
+    window.removeEventListener('mastommind:sifflet', ecoute);
+    expect(coups).toEqual([{ seat: 0 }]);
+    // Le serveur l'annonce lui-même aux deux joueurs : pas de doublon au bandeau.
     expect(useStore.getState().announcements).toHaveLength(0);
   });
 
@@ -107,6 +105,17 @@ describe('code tiré par le serveur', () => {
     const [avis] = useStore.getState().notices;
     expect(avis?.message).toMatch(/tiré.*hasard/);
     expect(avis?.tone).toBe('info');
+  });
+
+  it('ne dit pas « a scellé son code » d’un code tiré par le serveur', () => {
+    const store = useStore.getState();
+    store.applyState(payload(room({ autoCoded: [true, false] })));
+    store.playBeat({ event: { type: 'code-submitted', seat: 0 }, reveal: [], hold: 1 });
+    store.playBeat({ event: { type: 'code-submitted', seat: 1 }, reveal: [], hold: 1 });
+    expect(useStore.getState().announcements.map((a) => a.text)).toEqual([
+      'Code de Tom tiré au hasard',
+      'Margot a scellé son code',
+    ]);
   });
 
   it('laisse passer tel quel tout autre avis', () => {

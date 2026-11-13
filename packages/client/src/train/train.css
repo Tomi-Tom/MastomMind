@@ -2142,27 +2142,27 @@ html[data-palier='bas'] .tableau-info span {
 
 /* Le billet de réclamation : carton saumon, bord perforé, poinçon du
    contrôleur. Il prend la place de la consigne (R73 bis, R81 bis). */
-.billet {
+.reclam {
   position: absolute;
-  left: 800px;
+  left: 790px;
   top: 732px;
   z-index: 3;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 4px 10px;
   align-items: center;
-  width: 320px;
+  width: 340px;
   padding: 10px 14px 12px 26px;
   border-radius: 4px;
   background: #f6d9b8;
   color: #3b2a1c;
   box-shadow: 0 14px 22px -12px rgb(60 40 20 / 0.55);
   transform: rotate(-1.2deg);
-  animation: billet-tendu 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation: reclam-tendu 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 
 /* Les perforations du talon. */
-.billet::before {
+.reclam::before {
   content: '';
   position: absolute;
   top: 6px;
@@ -2171,7 +2171,7 @@ html[data-palier='bas'] .tableau-info span {
   border-left: 3px dotted rgb(59 42 28 / 0.35);
 }
 
-.billet-tete {
+.reclam-tete {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
@@ -2182,23 +2182,23 @@ html[data-palier='bas'] .tableau-info span {
   color: #8a2a1f;
 }
 
-.billet-sifflet {
+.reclam-sifflet {
   width: 30px;
   height: 19px;
   flex: none;
 }
 
-.billet-texte {
-  font: 500 15.5px / 1.3 var(--f-texte);
+.reclam-texte {
+  font: 500 17px / 1.28 var(--f-texte);
 }
 
-.billet-texte em {
+.reclam-texte em {
   font-style: normal;
   font-weight: 700;
   color: var(--tr-rouge);
 }
 
-.billet-compte {
+.reclam-compte {
   display: grid;
   place-items: center;
   min-width: 70px;
@@ -2211,17 +2211,17 @@ html[data-palier='bas'] .tableau-info span {
   font-variant-numeric: tabular-nums;
 }
 
-.billet--offert {
+.reclam--offert {
   outline: 2px dashed #b5302a;
   outline-offset: -6px;
 }
 
-.billet--poinconne {
+.reclam--poinconne {
   background: #e9dcc4;
 }
 
 /* Le trou du poinçon, au coin du billet. */
-.billet--poinconne::after {
+.reclam--poinconne::after {
   content: '';
   position: absolute;
   top: 10px;
@@ -2233,42 +2233,42 @@ html[data-palier='bas'] .tableau-info span {
   box-shadow: inset 0 2px 2px rgb(0 0 0 / 0.5);
 }
 
-.billet--poinconne .billet-tete {
+.reclam--poinconne .reclam-tete {
   padding-right: 18px;
 }
 
-.billet--contre {
+.reclam--contre {
   background: #b5302a;
   color: #fff4e6;
   box-shadow:
     0 0 0 3px #fff4e6,
     0 16px 26px -10px rgb(120 20 10 / 0.6);
   animation:
-    billet-tendu 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) both,
-    billet-siffle 1.6s ease-in-out 0.5s infinite;
+    reclam-tendu 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) both,
+    reclam-siffle 1.6s ease-in-out 0.5s infinite;
 }
 
-.billet--contre .billet-tete {
+.reclam--contre .reclam-tete {
   color: #ffe3b8;
 }
 
-.billet--contre .billet-compte {
+.reclam--contre .reclam-compte {
   background: #fff4e6;
   color: #8a2a1f;
 }
 
-.billet--contre::before {
+.reclam--contre::before {
   border-color: rgb(255 244 230 / 0.45);
 }
 
-@keyframes billet-tendu {
+@keyframes reclam-tendu {
   from {
     transform: translateY(18px) rotate(-6deg);
     opacity: 0;
   }
 }
 
-@keyframes billet-siffle {
+@keyframes reclam-siffle {
   0%,
   100% {
     transform: rotate(-1.2deg);
