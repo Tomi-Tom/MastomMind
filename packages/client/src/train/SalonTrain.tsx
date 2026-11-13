@@ -13,10 +13,18 @@
 
 import { useState, type CSSProperties, type JSX, type ReactNode } from 'react';
 
-import { countCodes, winThreshold, type PlayerInfo, type RoomOptions, type RoomView } from '@mastommind/engine';
+import {
+  countCodes,
+  DEFAULT_BOT_LEVEL,
+  winThreshold,
+  type PlayerInfo,
+  type RoomOptions,
+  type RoomView,
+} from '@mastommind/engine';
 
 import {
   applyOption,
+  BOT_LEVEL_CHOICES,
   choiceBlockedBy,
   colourOf,
   COLONNES_CHOICES,
@@ -28,7 +36,7 @@ import {
   OPTION_COPY,
   type OptionChoice,
 } from '../anim/tokens.js';
-import { addBot, chooseSeat, leaveTable, removeBot, startGame, updateOptions } from '../lib/actions.js';
+import { addBot, chooseSeat, leaveTable, removeBot, setBotLevel, startGame, updateOptions } from '../lib/actions.js';
 import { invitationLink } from '../lib/router.js';
 import { selectMe, useStore } from '../lib/store.js';
 import { Carnet } from './Carnet.js';
@@ -263,7 +271,7 @@ function Place({
   }
   const isMe = player.id === playerId;
   return (
-    <div className={`place${isMe ? ' place--moi' : ''}`}>
+    <div className={`place${isMe ? ' place--moi' : ''}${player.isBot ? ' place--robot' : ''}`}>
       <span className="place-num">{seat + 1}</span>
       <span className="place-nom">
         {player.name}
@@ -284,6 +292,45 @@ function Place({
           </button>
         )}
       </span>
+      {player.isBot && <NiveauRobot seat={seat} level={player.botLevel ?? DEFAULT_BOT_LEVEL} editable={isHost} />}
+    </div>
+  );
+}
+
+/**
+ * Le niveau du robot, au menu de la carte : Débutant, Joueur, Redoutable.
+ * L'hôte le change (`room:bot-level`) ; l'invité le lit.
+ */
+function NiveauRobot({
+  seat,
+  level,
+  editable,
+}: {
+  seat: number;
+  level: NonNullable<PlayerInfo['botLevel']>;
+  editable: boolean;
+}): JSX.Element {
+  const actif = BOT_LEVEL_CHOICES.find((c) => c.value === level);
+  return (
+    <div className="place-niveau">
+      <div className="carte-options carte-options--niveau" role="radiogroup" aria-label="Niveau du robot">
+        {BOT_LEVEL_CHOICES.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            role="radio"
+            aria-checked={c.value === level}
+            disabled={!editable}
+            title={c.note ?? undefined}
+            onClick={() => {
+              if (c.value !== level) void setBotLevel(c.value, seat);
+            }}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <small className="carte-note">{actif?.note}</small>
     </div>
   );
 }

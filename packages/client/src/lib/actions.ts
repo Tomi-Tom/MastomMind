@@ -1,6 +1,6 @@
 /** Actions utilisateur : le seul endroit du client qui parle au serveur. */
 
-import type { JoinResult, RoomOptions } from '@mastommind/engine';
+import type { BotLevel, JoinResult, RoomOptions } from '@mastommind/engine';
 
 import { forgetToken, loadToken, saveName, saveToken } from './identity.js';
 import { refusReclamation } from './reclamation.js';
@@ -84,8 +84,14 @@ export async function joinTable(code: string, name: string): Promise<string | un
 export const chooseSeat = (seat: number) =>
   run(() => request<'room:seat', null>('room:seat', { seat }));
 
-export const addBot = (seat: number) =>
-  run(() => request<'room:add-bot', null>('room:add-bot', { seat }));
+export const addBot = (seat: number, level?: BotLevel) =>
+  run(() =>
+    request<'room:add-bot', null>('room:add-bot', level === undefined ? { seat } : { seat, level }),
+  );
+
+/** Change le niveau du robot assis à `seat` : au salon, par l'hôte seul. */
+export const setBotLevel = (level: BotLevel, seat: number) =>
+  run(() => request<'room:bot-level', null>('room:bot-level', { level, seat }));
 
 export const removeBot = (seat: number) =>
   run(() => request<'room:remove-bot', null>('room:remove-bot', { seat }));
