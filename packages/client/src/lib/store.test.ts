@@ -15,7 +15,7 @@ import {
   type SyncPayload,
 } from '@mastommind/engine';
 
-import { useStore } from './store.js';
+import { codeTireAuHasard, useStore } from './store.js';
 
 const joueur = (seat: number, name: string): PlayerInfo => ({
   id: `p${String(seat)}`,
@@ -112,5 +112,18 @@ describe('code tiré par le serveur', () => {
   it('laisse passer tel quel tout autre avis', () => {
     useStore.getState().receiveNotice({ message: 'Margot a rejoint la table', tone: 'info' });
     expect(useStore.getState().notices.at(-1)?.message).toBe('Margot a rejoint la table');
+  });
+});
+
+describe('codeTireAuHasard', () => {
+  it('lit `autoCoded` par siège, quel que soit l’ordre de `players`', () => {
+    const r = room({ players: [joueur(1, 'Margot'), joueur(0, 'Tom')], autoCoded: [false, true] });
+    expect(codeTireAuHasard(r, 1)).toBe(true);
+    expect(codeTireAuHasard(r, 0)).toBe(false);
+  });
+
+  it('se tait face à un serveur qui ne le dit pas', () => {
+    expect(codeTireAuHasard(room(), 0)).toBe(false);
+    expect(codeTireAuHasard(null, 0)).toBe(false);
   });
 });

@@ -277,6 +277,15 @@ export function deadlineForSeat(room: RoomView | null, seat: number): number | n
  * `count` vient de `shown`, jamais de `attemptsUsed` : c'est toute la
  * différence entre une ligne qui arrive et une ligne déjà là.
  */
+/**
+ * Le code de ce siège, pour la manche (ou le temps) en cours, a été tiré au
+ * hasard par le serveur faute d'avoir été composé à temps (R54 bis).
+ * **Indexé par siège**, contrairement à `deadlines`.
+ */
+export function codeTireAuHasard(room: RoomView | null, seat: number): boolean {
+  return room?.autoCoded?.[seat] ?? false;
+}
+
 export function visibleAttempts(attempts: readonly Attempt[], count: number): Attempt[] {
   return attempts.slice(0, Math.max(0, count));
 }

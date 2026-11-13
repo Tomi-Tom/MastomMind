@@ -16,6 +16,7 @@
 
 import {
   COULEURS_VALUES,
+  type BotLevel,
   type GameMode,
   type RoomOptions,
 } from '@mastommind/engine';
@@ -308,6 +309,16 @@ export const MODE_CHOICES: readonly OptionChoice<GameMode>[] = [
     label: 'Chacun son tour',
     note: 'A compose, B cherche ; puis on échange. La manche revient à celui qui a trouvé en le moins d’essais. C’est le Mastermind historique.',
   },
+];
+
+/**
+ * Les trois niveaux du robot (`BOT_LEVELS` du moteur). Ils diffèrent par le
+ * raisonnement, pas par la vitesse : tous réfléchissent de 8 à 40 s par essai.
+ */
+export const BOT_LEVEL_CHOICES: readonly OptionChoice<BotLevel>[] = [
+  { value: 'debutant', label: 'Débutant', note: 'Oublie souvent ce que disent ses marques, et se trompe parfois.' },
+  { value: 'joueur', label: 'Joueur', note: 'Raisonne comme vous : il lui arrive d’oublier une marque.' },
+  { value: 'redoutable', label: 'Redoutable', note: 'Ne joue que des codes encore possibles. Rien ne lui échappe.' },
 ];
 
 export const MANCHES_CHOICES: readonly OptionChoice<number>[] = [

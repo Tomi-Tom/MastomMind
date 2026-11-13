@@ -23,7 +23,7 @@ import { formatCountdown, useRemaining } from '../lib/clock.js';
 import { outcomeOf, taskOf } from '../lib/duel.js';
 import { qualite } from '../lib/qualite/index.js';
 import { useReclamation } from '../lib/reclamation.js';
-import { deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
+import { codeTireAuHasard, deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
 import { Arrivees, MOMENT_MS } from './Arrivees.js';
 import { BilletReclamation } from './Billet.js';
 import { Carnet } from './Carnet.js';
@@ -138,22 +138,32 @@ export function TableTrain({ room, game }: { room: RoomView; game: GameView }): 
   const voletOuvert = foeCode !== null && !syncing;
   const foeSealed = game.submitted[foe] ?? false;
 
+  // Code tiré par le serveur (R54 bis) : `autoCoded` est indexé par siège, et
+  // reste vrai pour qui recharge la page.
+  const monCodeTire = codeTireAuHasard(room, me);
+  const sonCodeTire = codeTireAuHasard(room, foe);
   const legendeMoi =
     game.phase === 'composing'
       ? game.coders.includes(foe)
         ? foeSealed
-          ? `${foeName} a scellé son code`
+          ? sonCodeTire
+            ? `${foeName} n’a pas composé à temps : code tiré au hasard`
+            : `${foeName} a scellé son code`
           : `${foeName} compose son code…`
         : `${foeName} ne compose pas ce temps-ci`
       : voletOuvert
         ? 'Le code, enfin révélé'
-        : 'Caché jusqu’à la fin de la manche';
+        : sonCodeTire
+          ? 'Tiré au hasard par le contrôleur, caché jusqu’à la fin'
+          : 'Caché jusqu’à la fin de la manche';
 
   const legendeLui = composing
     ? 'Votre code secret : posez vos fiches ici'
     : myCode === null
       ? 'Vous ne composez pas ce temps-ci'
-      : `Votre code, que ${foeName} ne voit pas`;
+      : monCodeTire
+        ? `Temps écoulé : le contrôleur a tiré votre code au hasard`
+        : `Votre code, que ${foeName} ne voit pas`;
 
   /* ---------------- La poinçonneuse ---------------- */
 

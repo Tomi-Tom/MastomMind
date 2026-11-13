@@ -17,6 +17,7 @@ import { useState, type ReactNode } from 'react';
 
 import {
   countCodes,
+  DEFAULT_BOT_LEVEL,
   winThreshold,
   type GameMode,
   type PlayerInfo,
@@ -27,6 +28,7 @@ import {
 import {
   applyOption,
   choiceBlockedBy,
+  BOT_LEVEL_CHOICES,
   COLONNES_CHOICES,
   COULEURS_CHOICES,
   ESSAIS_CHOICES,
@@ -38,7 +40,7 @@ import {
   type OptionChoice,
 } from '../anim/tokens.js';
 import { ColourChip, ColourPalette } from '../components/ColourChip.js';
-import { addBot, chooseSeat, leaveTable, removeBot, startGame, updateOptions } from '../lib/actions.js';
+import { addBot, chooseSeat, leaveTable, removeBot, setBotLevel, startGame, updateOptions } from '../lib/actions.js';
 import { invitationLink } from '../lib/router.js';
 import { selectMe, useStore } from '../lib/store.js';
 import { useTrain } from '../train/geometrie.js';
@@ -301,50 +303,80 @@ function SeatCard({
     <motion.div
       layout
       transition={SPRING.badge}
-      className="flex items-center gap-3 rounded-2xl px-3 py-2.5"
+      className="flex flex-col gap-2 rounded-2xl px-3 py-2.5"
       style={{
         background: `linear-gradient(100deg, ${seat === 0 ? 'var(--neon-soft)' : 'var(--signal-soft)'} 0%, rgb(8 10 13 / 0.4) 68%)`,
         boxShadow: isMe ? `inset 0 0 0 1.5px ${accent}` : 'inset 0 0 0 1px var(--line-soft)',
       }}
     >
-      <span
-        className="tnum grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold"
-        style={{ background: 'rgb(8 10 13 / 0.7)', color: accent, boxShadow: `inset 0 0 0 1px ${accent}` }}
-      >
-        {seat + 1}
-      </span>
-
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-bold">
-          {player.name}
-          {isMe && <span style={{ color: 'var(--ink-lo)' }}> (vous)</span>}
+      <div className="flex items-center gap-3">
+        <span
+          className="tnum grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold"
+          style={{ background: 'rgb(8 10 13 / 0.7)', color: accent, boxShadow: `inset 0 0 0 1px ${accent}` }}
+        >
+          {seat + 1}
         </span>
-        <span className="hud">Siège {seat + 1}</span>
-      </span>
 
-      <span className="flex shrink-0 items-center gap-1.5">
-        {player.isHost && <Badge tone="neon">Hôte</Badge>}
-        {player.isBot && <Badge tone="mute">Robot</Badge>}
-        {!player.connected && !player.isBot && <Badge tone="danger">Absent</Badge>}
-        {player.isBot && isHost && (
-          <button
-            type="button"
-            onClick={() => void removeBot(seat)}
-            className="grid size-6 place-items-center rounded-full text-sm transition hover:brightness-150"
-            style={{ background: 'rgb(8 10 13 / 0.7)', color: 'var(--ink-mid)' }}
-          >
-            ×<span className="sr-only">Retirer le robot</span>
-          </button>
-        )}
-        {!isMe && !player.isBot && (
-          <button type="button" onClick={() => void chooseSeat(seat)} className="mm-ghost px-2 py-1 text-[10px]">
-            Échanger
-          </button>
-        )}
-      </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-bold">
+            {player.name}
+            {isMe && <span style={{ color: 'var(--ink-lo)' }}> (vous)</span>}
+          </span>
+          <span className="hud">Siège {seat + 1}</span>
+        </span>
+
+        <span className="flex shrink-0 items-center gap-1.5">
+          {player.isHost && <Badge tone="neon">Hôte</Badge>}
+          {player.isBot && <Badge tone="mute">Robot</Badge>}
+          {!player.connected && !player.isBot && <Badge tone="danger">Absent</Badge>}
+          {player.isBot && isHost && (
+            <button
+              type="button"
+              onClick={() => void removeBot(seat)}
+              className="grid size-6 place-items-center rounded-full text-sm transition hover:brightness-150"
+              style={{ background: 'rgb(8 10 13 / 0.7)', color: 'var(--ink-mid)' }}
+            >
+              ×<span className="sr-only">Retirer le robot</span>
+            </button>
+          )}
+          {!isMe && !player.isBot && (
+            <button type="button" onClick={() => void chooseSeat(seat)} className="mm-ghost px-2 py-1 text-[10px]">
+              Échanger
+            </button>
+          )}
+        </span>
+      </div>
+      {player.isBot && (
+        <div className="mm-seg" role="radiogroup" aria-label="Niveau du robot">
+          {BOT_LEVEL_CHOICES.map((choice) => {
+            const checked = choice.value === (player.botLevel ?? DEFAULT_BOT_LEVEL);
+            return (
+              <button
+                key={choice.value}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                disabled={!isHost}
+                title={choice.note ?? undefined}
+                onClick={() => {
+                  if (!checked) void setBotLevel(choice.value, seat);
+                }}
+                className="mm-seg-item"
+              >
+                {checked && (
+                  <span className="absolute inset-0 rounded-[0.65rem]" style={{ background: 'var(--neon)' }} />
+                )}
+                <span className="relative">{choice.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </motion.div>
   );
 }
+
+
 
 function Badge({ tone, children }: { tone: 'neon' | 'mute' | 'danger'; children: ReactNode }) {
   const color = tone === 'neon' ? 'var(--neon)' : tone === 'danger' ? 'var(--danger)' : 'var(--ink-lo)';

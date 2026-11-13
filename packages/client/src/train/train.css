@@ -2451,6 +2451,23 @@ html[data-palier='bas'] .tableau-info span {
   background: #fff1e3;
 }
 
+/* Le robot a sa ligne au menu : son niveau, sous son nom. */
+.place-niveau {
+  grid-column: 2 / -1;
+  padding-bottom: 4px;
+}
+
+.carte-options--niveau button {
+  min-height: 36px;
+  font: 600 15px / 1 var(--f-texte);
+}
+
+.place-niveau .carte-note {
+  min-height: 0;
+  margin-top: 3px;
+  font-size: 13px;
+}
+
 .place-num {
   display: grid;
   place-items: center;

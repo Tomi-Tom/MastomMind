@@ -34,7 +34,7 @@ import { RoundOver } from '../components/RoundOver.js';
 import { Scoreboard } from '../components/Scoreboard.js';
 import { guess, resign, submitCode } from '../lib/actions.js';
 import { otherTrackHasActivity, outcomeOf, seatAccent, taskOf, type Task } from '../lib/duel.js';
-import { deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
+import { codeTireAuHasard, deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
 import { useCompact, useTabbedTracks } from '../lib/viewport.js';
 import { useTrain } from '../train/geometrie.js';
 import { TableTrain } from '../train/TableTrain.js';
@@ -228,7 +228,7 @@ function DuelSouple({ room }: { room: RoomView }) {
               // En alterné, on peut chercher avant d'avoir composé : il n'y a
               // alors rien à montrer, et une rangée de « ? » ferait croire que
               // notre propre code nous est caché.
-              banner={myCode === null ? undefined : <MyCode code={myCode} />}
+              banner={myCode === null ? undefined : <MyCode code={myCode} tire={codeTireAuHasard(room, me)} />}
               aside={
                 <Deadline
                   deadline={foeDeadline}
@@ -353,6 +353,7 @@ function ComposingStage({
         <ComposeStatus
           name={`${myName} (vous)`}
           seat={me}
+          tire={codeTireAuHasard(room, me)}
           sealed={game.submitted[me] ?? false}
           expected={game.coders.includes(me)}
           deadline={myDeadline}
@@ -364,6 +365,7 @@ function ComposingStage({
         <ComposeStatus
           name={foeName}
           seat={foe}
+          tire={codeTireAuHasard(room, foe)}
           sealed={game.submitted[foe] ?? false}
           expected={game.coders.includes(foe)}
           deadline={foeDeadline}
@@ -394,10 +396,13 @@ function ComposeStatus({
   offset,
   colonnes,
   reveal,
+  tire = false,
 }: {
   name: string;
   seat: number;
   sealed: boolean;
+  /** Le serveur a tiré ce code au hasard, faute de composition à temps (R54 bis). */
+  tire?: boolean;
   /** Ce siège doit-il composer pendant ce temps (R78) ? */
   expected: boolean;
   deadline: number | null;
@@ -425,7 +430,7 @@ function ComposeStatus({
           className="font-mono text-[11px] font-bold"
           style={{ color: sealed ? 'var(--good)' : 'var(--ink-lo)' }}
         >
-          {!expected && !sealed ? 'ne compose pas' : sealed ? 'scellé ✓' : 'compose…'}
+          {!expected && !sealed ? 'ne compose pas' : sealed ? (tire ? 'tiré au hasard ✓' : 'scellé ✓') : 'compose…'}
         </span>
       </div>
 
@@ -512,10 +517,10 @@ function waitingText(game: GameView, foeName: string): string {
 }
 
 /** Le code que l'adversaire cherche : le mien, que je connais déjà. */
-function MyCode({ code }: { code: number[] }) {
+function MyCode({ code, tire }: { code: number[]; tire: boolean }) {
   return (
     <div className="mm-inset flex flex-wrap items-center justify-center gap-2 p-2">
-      <span className="hud">Votre code</span>
+      <span className="hud">{tire ? 'Votre code, tiré au hasard par le serveur' : 'Votre code'}</span>
       <span className="flex gap-1">
         {code.map((colour, column) => (
           <ColourChip
