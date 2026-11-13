@@ -1132,8 +1132,25 @@ html[data-palier='bas'] .tableau-info span {
 }
 
 .hall--compact .vl-sous {
-  --vw: min(4.3vw, 26px);
-  --vh: min(6.4vw, 38px);
+  --vw: min(3.6vw, 24px);
+  --vh: min(5.4vw, 36px);
+}
+
+/* Au téléphone, on écrit d'abord son nom sur le billet, puis on choisit. */
+.hall--compact .billet {
+  order: 1;
+}
+
+.hall--compact .tableau {
+  order: 2;
+}
+
+.hall--compact .composteur {
+  order: 3;
+}
+
+.hall--compact .avis {
+  order: 4;
 }
 
 .hall--compact .vl-ligne {
