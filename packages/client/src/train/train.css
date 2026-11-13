@@ -1759,8 +1759,9 @@ html[data-palier='bas'] .tableau-info span {
 }
 
 .fiche--tombe {
+  /* L'instant vient du tempo partagé (`revealSchedule(colonnes).pegsAt`). */
   animation: tombe 0.26s cubic-bezier(0.3, 1.5, 0.6, 1) both;
-  animation-delay: calc(var(--j, 0) * 70ms);
+  animation-delay: var(--at, 0ms);
 }
 
 .fiche--posee {
@@ -1833,8 +1834,9 @@ html[data-palier='bas'] .tableau-info span {
 
 .marques--pose .pin--noire,
 .marques--pose .pin--blanche {
+  /* `revealSchedule(colonnes).marksAt` : après la dernière fiche. */
   animation: pin 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-  animation-delay: calc(var(--md, 0ms) + var(--i) * 55ms);
+  animation-delay: var(--at, 0ms);
 }
 
 @keyframes pin {
@@ -1880,10 +1882,10 @@ html[data-palier='bas'] .tableau-info span {
 }
 
 .marques--pose .compte {
-  /* Les chiffres viennent en dernier : pions, puis marques, puis « 2 · 1 »
-     (audit P2-6). */
-  animation: chiffres 0.22s cubic-bezier(0.3, 1.4, 0.5, 1) both;
-  animation-delay: calc(var(--md, 0ms) + var(--nc, 4) * 55ms + 320ms);
+  /* Les chiffres viennent en dernier : fiches, puis pions, puis « 2 · 1 »
+     (audit P2-6), à `revealSchedule(colonnes).countAt`, en `--pop`. */
+  animation: chiffres var(--pop, 160ms) cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: var(--at, 0ms);
 }
 
 @keyframes chiffres {
@@ -2998,4 +3000,13 @@ html[data-mouvement='reduit'] .arrivees * {
   animation-iteration-count: 1 !important;
   transition-duration: 140ms !important;
   transition-delay: 0s !important;
+}
+
+/* Sauf l'ordre de la révélation : plus de mouvement, mais les fiches, puis les
+   pions, puis les chiffres apparaissent toujours l'un après l'autre. */
+html[data-mouvement='reduit'] .tr-scene .rang--pose .fiche--tombe,
+html[data-mouvement='reduit'] .tr-scene .marques--pose .pin--noire,
+html[data-mouvement='reduit'] .tr-scene .marques--pose .pin--blanche,
+html[data-mouvement='reduit'] .tr-scene .marques--pose .compte {
+  animation-delay: var(--at, 0ms) !important;
 }

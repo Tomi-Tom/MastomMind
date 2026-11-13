@@ -17,14 +17,13 @@ import type { NoticePayload, SyncPayload } from '@mastommind/engine';
 import {
   ANNOUNCEMENT_MS,
   NOTICE_MS,
-  prefersReducedMotion,
-  REDUCED_TEMPO,
   SPRING,
 } from './anim/tokens.js';
 import { auPremierGeste, synchroniserVolume } from './audio/moteur.js';
 import { joinTable } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { createSyncQueue } from './lib/queue.js';
+import { tempoAffichage } from './lib/tempo.js';
 import { useRoute } from './lib/router.js';
 import { useStore, type Announcement, type Notice } from './lib/store.js';
 import { socket } from './lib/socket.js';
@@ -65,7 +64,7 @@ export function App() {
         playBeat: store.playBeat,
         setSyncing: store.setSyncing,
       },
-      { tempo: prefersReducedMotion() ? REDUCED_TEMPO : 1 },
+      { tempo: tempoAffichage() },
     );
   }, []);
 

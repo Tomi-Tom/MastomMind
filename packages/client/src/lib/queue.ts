@@ -14,9 +14,7 @@
  * évènement manqué.
  */
 
-import type { GameEvent, SyncPayload } from '@mastommind/engine';
-
-import { HOLD, PEG_MS } from '../anim/tokens.js';
+import { eventHoldMs, type GameEvent, type SyncPayload } from '@mastommind/engine';
 
 /**
  * Combien de propositions d'un siège sont visibles après ce battement.
@@ -60,7 +58,11 @@ export function expand(payload: SyncPayload, tempo = 1): Beat[] {
   const beats: Beat[] = [];
 
   for (const event of payload.events) {
-    const hold = HOLD[event.type];
+    // Le temps de pose vient du moteur (`pacing.ts`) : le serveur l'utilise
+    // pour estimer quand l'écran a fini de raconter un coup, et les deux bouts
+    // du fil doivent en avoir le même exemplaire.
+    const colonnes = event.type === 'guess-made' ? event.guess.length : payload.room.options.colonnes;
+    const hold = eventHoldMs(event, colonnes);
     switch (event.type) {
       case 'round-started':
         // Nouvelle manche : les deux historiques repartent de zéro à l'écran
@@ -74,12 +76,12 @@ export function expand(payload: SyncPayload, tempo = 1): Beat[] {
 
       case 'guess-made':
         // `index` compte à partir de zéro (R12) : la proposition d'index `i`
-        // porte le total visible à `i + 1`. On ajoute le temps que met la ligne
-        // à se poser, pion par pion, pour que le verdict ne la double pas.
+        // porte le total visible à `i + 1`. Le temps de pose couvre déjà toute
+        // la révélation — pions, pastilles, chiffres — puis la lecture.
         beats.push({
           event,
           reveal: [{ seat: event.seat, count: event.index + 1 }],
-          hold: scaled(hold + event.guess.length * PEG_MS, tempo),
+          hold: scaled(hold, tempo),
         });
         break;
 

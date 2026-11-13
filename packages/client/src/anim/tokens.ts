@@ -3,10 +3,11 @@
  * lecture, et les libellés du salon.
  *
  * Un seul fichier pour des constantes qui doivent rester d'accord entre elles.
- * Les ressorts disent *comment* une chose bouge ; `HOLD` dit combien de temps
- * l'étape reste à l'écran avant que la suivante ne s'applique. Une proposition
- * animée sur 600 ms mais tenue 200 ms serait coupée en plein vol : les deux
- * valeurs se relisent donc côte à côte.
+ * Les ressorts disent *comment* une chose bouge ; combien de temps une étape
+ * reste à l'écran vient du moteur (`PACE`, `eventHoldMs`, `revealSchedule` dans
+ * `@mastommind/engine`), que le serveur partage. Une proposition animée sur
+ * 600 ms mais tenue 200 ms serait coupée en plein vol : les deux se relisent
+ * côte à côte (voir `lib/tempo.ts`).
  *
  * Les pauses ne sont pas de la décoration. Un code cassé, des essais épuisés,
  * une manche qui bascule sont des informations ; une information qu'on n'a pas
@@ -15,7 +16,6 @@
 
 import {
   COULEURS_VALUES,
-  type GameEvent,
   type GameMode,
   type RoomOptions,
 } from '@mastommind/engine';
@@ -217,37 +217,6 @@ export const SPRING = {
   /** Bascule d'un sélecteur segmenté. */
   toggle: { type: 'spring', stiffness: 700, damping: 34 },
 } satisfies Record<string, Transition>;
-
-/**
- * Écart entre deux pions d'une même proposition qui se posent, en ms.
- *
- * Un code fait de trois à six pions : à ce rythme, la ligne entière se pose en
- * moins d'un demi-battement, et l'œil suit le sens de lecture.
- */
-export const PEG_MS = 70;
-
-/**
- * Temps de lecture de chaque évènement du moteur, en millisecondes.
- *
- * La table est exhaustive par construction : ajouter un évènement au moteur
- * cesse de compiler tant qu'on ne lui a pas donné son temps de pose.
- */
-export const HOLD: Record<GameEvent['type'], number> = {
-  /** Un code scellé : bref, mais l'adversaire doit voir que ça a bougé. */
-  'code-submitted': 520,
-  /** Ouverture de manche : on annonce qui compose et pour combien d'essais. */
-  'round-started': 900,
-  /** Une proposition et son verdict. Le cœur du jeu : on ne l'expédie pas. */
-  'guess-made': 620,
-  /** Le code tombe. L'évènement le plus fort du jeu. */
-  'code-cracked': 1100,
-  /** Plus d'essais : la déception mérite qu'on s'arrête dessus. */
-  'attempts-exhausted': 900,
-  /** Fin de manche : les codes se révèlent, il faut le temps de les lire. */
-  'round-over': 1400,
-  /** Fin de match : on tient l'écran avant le tableau final. */
-  'match-over': 1600,
-};
 
 /** Durée de vie d'un message éphémère, en millisecondes. */
 export const NOTICE_MS = 3600;

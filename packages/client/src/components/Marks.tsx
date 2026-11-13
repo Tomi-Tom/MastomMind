@@ -25,16 +25,19 @@ import type { Mark } from '@mastommind/engine';
 
 import { SPRING } from '../anim/tokens.js';
 import { markCounts, markSentence, pegsOf, type PegKind } from '../lib/duel.js';
+import { revelation, tempoAffichage } from '../lib/tempo.js';
 
 export interface MarksProps {
   mark: Mark;
   /** Nombre de logements dessinés : la ligne fait toujours cette largeur. */
   colonnes: number;
   size?: 'sm' | 'md';
-  /** Rejoue l'allumage des pastilles. Piloté par `beat.id`, jamais par le rendu. */
+  /**
+   * Rejoue la révélation : les pastilles s'allument aux instants du tempo
+   * partagé (`revealSchedule(colonnes).marksAt`), après les pions de la ligne,
+   * puis les chiffres à `countAt`. Piloté par `beat.id`, jamais par le rendu.
+   */
   animate?: boolean;
-  /** Retard avant le premier allumage, en millisecondes : le suspense du verdict. */
-  delayMs?: number;
 }
 
 /**
@@ -49,9 +52,6 @@ const PEG_PX: Record<'sm' | 'md', { peg: number; mute: number }> = {
   sm: { peg: 18, mute: 10 },
   md: { peg: 22, mute: 12 },
 };
-
-/** Écart entre deux pastilles qui s'allument : elles se comptent une à une. */
-const PEG_STEP_MS = 55;
 
 function pegStyle(kind: PegKind, size: 'sm' | 'md') {
   const { peg, mute } = PEG_PX[size];
@@ -80,7 +80,8 @@ function pegStyle(kind: PegKind, size: 'sm' | 'md') {
   };
 }
 
-export function Marks({ mark, colonnes, size = 'sm', animate = false, delayMs = 0 }: MarksProps) {
+export function Marks({ mark, colonnes, size = 'sm', animate = false }: MarksProps) {
+  const r = revelation(colonnes, tempoAffichage());
   const pegs = pegsOf(mark, colonnes);
   const sentence = markSentence(mark, colonnes);
   const counts = markCounts(mark, colonnes);
@@ -105,18 +106,22 @@ export function Marks({ mark, colonnes, size = 'sm', animate = false, delayMs = 
             style={pegStyle(kind, size)}
             initial={animate ? { scale: 0, opacity: 0 } : false}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ ...SPRING.mark, delay: (delayMs + index * PEG_STEP_MS) / 1000 }}
+            transition={{ ...SPRING.mark, delay: animate ? (r.marksAt[index] ?? 0) / 1000 : 0 }}
           />
         ))}
       </span>
-      {/* Les chiffres viennent après la dernière pastille : lus avant, ils
-          gâchaient la révélation (audit P2-6). */}
+      {/* Les chiffres viennent après la dernière pastille, à `countAt` : lus
+          avant, ils gâchaient la révélation (audit P2-6). */}
       <motion.span
         className="tnum flex items-baseline gap-1 text-xs font-bold"
         aria-hidden="true"
         initial={animate ? { opacity: 0, scale: 0.8 } : false}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ ...SPRING.mark, delay: (delayMs + pegs.length * PEG_STEP_MS) / 1000 }}
+        transition={{
+          duration: r.countPopMs / 1000,
+          ease: [0.3, 1.4, 0.5, 1],
+          delay: animate ? r.countAt / 1000 : 0,
+        }}
       >
         <span style={{ color: 'var(--good)' }}>{counts.exact}</span>
         <span style={{ color: 'var(--ink-lo)' }}>·</span>
