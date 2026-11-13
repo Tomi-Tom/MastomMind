@@ -109,11 +109,19 @@ export function Marks({ mark, colonnes, size = 'sm', animate = false, delayMs = 
           />
         ))}
       </span>
-      <span className="tnum flex items-baseline gap-1 text-xs font-bold" aria-hidden="true">
+      {/* Les chiffres viennent après la dernière pastille : lus avant, ils
+          gâchaient la révélation (audit P2-6). */}
+      <motion.span
+        className="tnum flex items-baseline gap-1 text-xs font-bold"
+        aria-hidden="true"
+        initial={animate ? { opacity: 0, scale: 0.8 } : false}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ ...SPRING.mark, delay: (delayMs + pegs.length * PEG_STEP_MS) / 1000 }}
+      >
         <span style={{ color: 'var(--good)' }}>{counts.exact}</span>
         <span style={{ color: 'var(--ink-lo)' }}>·</span>
         <span style={{ color: 'var(--warn)' }}>{counts.colour}</span>
-      </span>
+      </motion.span>
     </span>
   );
 }

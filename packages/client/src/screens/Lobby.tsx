@@ -41,8 +41,17 @@ import { ColourChip, ColourPalette } from '../components/ColourChip.js';
 import { addBot, chooseSeat, leaveTable, removeBot, startGame, updateOptions } from '../lib/actions.js';
 import { invitationLink } from '../lib/router.js';
 import { selectMe, useStore } from '../lib/store.js';
+import { useTrain } from '../train/geometrie.js';
+import { SalonTrain } from '../train/SalonTrain.js';
 
 export function Lobby({ room }: { room: RoomView }) {
+  const train = useTrain();
+  if (train) return <SalonTrain room={room} />;
+  return <LobbySouple room={room} />;
+}
+
+/** Le salon en disposition souple : téléphone, petite fenêtre. */
+function LobbySouple({ room }: { room: RoomView }) {
   const playerId = useStore((state) => state.playerId);
   const pushNotice = useStore((state) => state.pushNotice);
   const me = selectMe({ room, playerId });
@@ -89,7 +98,7 @@ export function Lobby({ room }: { room: RoomView }) {
             <p className="hud">Code de la table</p>
             <p
               className="tnum text-[2.5rem] leading-none font-bold tracking-[0.22em]"
-              style={{ color: 'var(--neon)', textShadow: '0 0 26px rgb(125 255 156 / 0.55)' }}
+              style={{ color: 'var(--neon)', textShadow: '0 0 26px rgb(242 165 65 / 0.45)' }}
             >
               {room.code}
             </p>

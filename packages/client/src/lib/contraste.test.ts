@@ -1,39 +1,38 @@
 /**
- * La palette « salle d'écoute, 1974 », mesurée aux deux fonds.
+ * La palette du Train de nuit, mesurée aux deux fonds de la disposition
+ * souple : le hall de gare (`--steel`, #1b222b) et la bakélite du jeu de
+ * voyage (`--bakelite`, #3a2119).
  *
- * Le rapport d'audit annonçait un défaut : « l'ambre sur l'acier passe,
- * l'ambre sur la bakélite ne passe pas […] un test l'exigera ». Le test
- * l'exige, et il **dément la prédiction** : l'ambre `#ffb545` sur la bakélite
- * `#2a2119` vaut 8,98, très au-dessus des 4,5 de WCAG AA. La contrainte que le
- * plan en tirait — ne jamais poser l'ambre en texte sur la bakélite — n'a donc
- * pas lieu d'être, et rien dans `styles.css` ne la porte.
+ * La promesse tient dans les deux sens : **chaque couleur qui porte du texte
+ * passe WCAG AA sur les deux fonds.** L’alerte de la salle d’écoute
+ * (#ef6a6e) n’avait plus que 4,93 sur la bakélite plus claire du Train : on la
+ * relève à #ff7b6e, qui garde de la marge.
  *
- * Ce que la mesure a vraiment trouvé, en revanche : les trois encres et le
- * rouge d'alerte hérités de la nuit bleue ne passaient pas sur la bakélite
- * (`--ink-lo` à 3,70, `--danger` à 4,03). Ils deviennent des gris de chrome et
- * un rouge plus clair, et ce fichier tient la promesse dans les deux sens :
- * **chaque couleur qui porte du texte passe sur les deux fonds.**
+ * Les deux assertions historiques (l'ambre sur l'ancienne bakélite, les
+ * teintes que la refonte de la salle d'écoute avait remplacées) restent : ce
+ * sont des mesures, pas des réglages.
  */
 
 import { describe, expect, it } from 'vitest';
 
 import { ratioContraste } from './contraste.js';
 
-/** Les deux fonds de la salle d'écoute : l'acier du châssis, la bakélite des commandes. */
-const FONDS = { acier: '#12151a', bakelite: '#2a2119' } as const;
+/** Les deux fonds du Train : le hall de gare, la bakélite du jeu de voyage. */
+const FONDS = { hall: '#1b222b', bakelite: '#3a2119' } as const;
 
 /** Tout ce qui a le droit de porter du texte, tel que `styles.css` le déclare. */
 const ENCRES = {
-  'chrome clair (--ink-hi)': '#e8edf2',
-  'chrome (--ink-mid)': '#aab3bd',
-  'chrome sourd (--ink-lo)': '#8d96a1',
-  'phosphore (--neon)': '#7dff9c',
-  'chrome vif (--signal)': '#cfd6dd',
+  'lettre de palette (--ink-hi)': '#efe6cf',
+  'lettre moyenne (--ink-mid)': '#cfc5ae',
+  'lettre sourde (--ink-lo)': '#aaa18e',
+  'soleil couchant (--neon)': '#f2a541',
+  'plaque émaillée (--signal)': '#9fc6d0',
+  'vert (--good)': '#9fd38a',
   'ambre (--warn)': '#ffb545',
-  'alerte (--danger)': '#ef6a6e',
+  'alerte (--danger)': '#ff7b6e',
 } as const;
 
-describe('contraste de la palette « salle d’écoute » (WCAG AA, texte normal ≥ 4.5)', () => {
+describe('contraste de la palette du Train de nuit (WCAG AA, texte normal ≥ 4.5)', () => {
   for (const [nom, teinte] of Object.entries(ENCRES)) {
     for (const [fond, valeur] of Object.entries(FONDS)) {
       it(`${nom} sur ${fond} passe`, () => {
@@ -57,8 +56,8 @@ describe('contraste de la palette « salle d’écoute » (WCAG AA, texte normal
   });
 
   it('le ratio est symétrique et vaut 1 pour une couleur contre elle-même', () => {
-    expect(ratioContraste(FONDS.acier, '#ffb545')).toBeCloseTo(
-      ratioContraste('#ffb545', FONDS.acier),
+    expect(ratioContraste(FONDS.hall, '#ffb545')).toBeCloseTo(
+      ratioContraste('#ffb545', FONDS.hall),
       10,
     );
     expect(ratioContraste('#cfd6dd', '#cfd6dd')).toBeCloseTo(1, 10);

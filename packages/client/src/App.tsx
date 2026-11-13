@@ -31,12 +31,14 @@ import { socket } from './lib/socket.js';
 import { Duel } from './screens/Duel.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
+import { useTrain } from './train/geometrie.js';
 
 export function App() {
   const route = useRoute();
   const room = useStore((state) => state.room);
   const game = useStore((state) => state.game);
   const connected = useStore((state) => state.connected);
+  const train = useTrain();
 
   // Le son est branché ici, une fois, parce qu'il porte sur toute
   // l'application : accroché à `Duel`, il serait perdu à chaque retour au
@@ -135,7 +137,11 @@ export function App() {
       la ligne de saisie y est ancrée, un avis posé là recouvre le bouton
       « Proposer » à l'instant précis où le joueur en a besoin.
     */
-    <div className="relative grid h-full grid-rows-[auto_1fr]" data-app-shell>
+    <div
+      className="relative grid h-full grid-rows-[auto_1fr]"
+      data-app-shell
+      {...(train ? { 'data-train': '' } : {})}
+    >
       <Bandeau />
 
       <div className="min-h-0" data-app-screen>
@@ -193,18 +199,24 @@ function Notices() {
     <div className="flex flex-col items-center gap-2">
       <AnimatePresence initial={false}>
         {notices.map((notice) => (
-          <NoticeCard key={notice.id} notice={notice} onDone={() => dismiss(notice.id)} />
+          <NoticeCard key={notice.id} notice={notice} onDone={dismiss} />
         ))}
       </AnimatePresence>
     </div>
   );
 }
 
-function NoticeCard({ notice, onDone }: { notice: Notice; onDone: () => void }) {
+/*
+ * La minuterie ne dépend que de l'identifiant (et du `dismiss` stable du
+ * magasin) : une fonction neuve à chaque rendu la relançait à chaque `sync`,
+ * et l'annonce restait affichée tant que des coups arrivaient (audit P2-4).
+ */
+function NoticeCard({ notice, onDone }: { notice: Notice; onDone: (id: number) => void }) {
+  const id = notice.id;
   useEffect(() => {
-    const timer = setTimeout(onDone, NOTICE_MS);
+    const timer = setTimeout(() => onDone(id), NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [onDone]);
+  }, [id, onDone]);
 
   return (
     <motion.div
@@ -236,7 +248,7 @@ function Announcements() {
           <AnnouncementCard
             key={announcement.id}
             announcement={announcement}
-            onDone={() => dismiss(announcement.id)}
+            onDone={dismiss}
           />
         ))}
       </AnimatePresence>
@@ -249,12 +261,13 @@ function AnnouncementCard({
   onDone,
 }: {
   announcement: Announcement;
-  onDone: () => void;
+  onDone: (id: number) => void;
 }) {
+  const id = announcement.id;
   useEffect(() => {
-    const timer = setTimeout(onDone, ANNOUNCEMENT_MS);
+    const timer = setTimeout(() => onDone(id), ANNOUNCEMENT_MS);
     return () => clearTimeout(timer);
-  }, [onDone]);
+  }, [id, onDone]);
 
   const accent =
     announcement.tone === 'bad'

@@ -71,3 +71,35 @@ describe('App — le branchement du son', () => {
     expect(moteur.synchroniserVolume).toHaveBeenCalledWith(VOLUME_DEFAUT, false);
   });
 });
+
+describe('App — les annonces s’effacent même quand des coups arrivent (audit P2-4)', () => {
+  it('retire une annonce au bout de 2,4 s malgré cinq nouvelles annonces', async () => {
+    const { act } = await import('@testing-library/react');
+    const { useStore } = await import('./lib/store.js');
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      act(() => {
+        useStore.setState({
+          announcements: [{ id: 999_001, text: 'Margot a scellé son code', detail: null, seat: 1, tone: 'neutral' }],
+        });
+      });
+      // Cinq coups arrivent, chacun avec son annonce : la liste se redessine.
+      for (let i = 0; i < 5; i += 1) {
+        act(() => {
+          vi.advanceTimersByTime(500);
+          useStore.setState((state) => ({
+            announcements: [
+              ...state.announcements,
+              { id: 999_100 + i, text: `Coup ${String(i)}`, detail: null, seat: 0, tone: 'neutral' },
+            ],
+          }));
+        });
+      }
+      const ids = useStore.getState().announcements.map((a) => a.id);
+      expect(ids).not.toContain(999_001);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
