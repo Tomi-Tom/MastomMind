@@ -15,7 +15,6 @@
 import { create } from 'zustand';
 
 import {
-  CLAIM_GRACE_MS,
   type Attempt,
   type GameEvent,
   type GameView,
@@ -148,14 +147,13 @@ export const useStore = create<StoreState>((set) => ({
 
   applyState: (payload) =>
     set((state) => {
-      // Le coup de sifflet : une réclamation commence. Un `sync` qui la répète
-      // ne resiffle pas, et qui recharge la page la lit sur le billet, sans
-      // coup de sifflet (pas de table connue avant).
+      // Le coup de sifflet : une réclamation commence. Le serveur l'annonce
+      // lui-même par un avis aux deux joueurs ; l'écran prévient seulement la
+      // passe des sons. Un `sync` qui la répète ne resiffle pas, ni un
+      // rechargement (pas de table connue avant) : le billet suffit.
       const avant = state.room?.claimedBy ?? null;
       const apres = payload.room.claimedBy ?? null;
-      const sifflet =
-        state.room !== null && apres !== null && apres !== avant ? claimAnnouncement(payload.room, apres) : null;
-      if (sifflet !== null && typeof window !== 'undefined') {
+      if (state.room !== null && apres !== null && apres !== avant && typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('mastommind:sifflet', { detail: { seat: apres } }));
       }
       return {
@@ -163,9 +161,6 @@ export const useStore = create<StoreState>((set) => ({
         game: payload.game,
         clockOffset: nextClockOffset(state.clockOffset, payload.serverNow, Date.now()),
         shown: clampShown(state.shown, payload.game),
-        ...(sifflet === null
-          ? {}
-          : { announcements: [...state.announcements, sifflet].slice(-MAX_ANNOUNCEMENTS) }),
       };
     }),
 
@@ -221,16 +216,6 @@ export const useStore = create<StoreState>((set) => ({
 export const AUTO_CODE_MESSAGE =
   'Le temps de composer est écoulé : le contrôleur a tiré votre code au hasard.';
 
-function claimAnnouncement(room: RoomView, seat: number): Announcement {
-  const other = room.players.find((player) => player.seat !== seat);
-  return {
-    id: nextId(),
-    text: 'Le contrôleur siffle',
-    detail: `${nameAtSeat(room, seat)} réclame la manche : ${other?.name ?? 'son adversaire'} a ${String(Math.round(CLAIM_GRACE_MS / 1000))} s pour proposer`,
-    seat,
-    tone: 'bad',
-  };
-}
 
 /* ------------------------------------------------------------------ */
 /* Sélecteurs                                                          */
@@ -305,6 +290,17 @@ export function visibleAttempts(attempts: readonly Attempt[], count: number): At
 function describe(event: GameEvent, room: RoomView | null): Announcement | null {
   switch (event.type) {
     case 'code-submitted':
+      // Un code tiré par le serveur (R54 bis) n'a pas été « scellé » par son
+      // joueur : le dire autrement.
+      if (codeTireAuHasard(room, event.seat)) {
+        return {
+          id: nextId(),
+          text: `Code de ${nameAtSeat(room, event.seat)} tiré au hasard`,
+          detail: 'le temps de composer était écoulé',
+          seat: event.seat,
+          tone: 'neutral',
+        };
+      }
       return {
         id: nextId(),
         text: `${nameAtSeat(room, event.seat)} a scellé son code`,

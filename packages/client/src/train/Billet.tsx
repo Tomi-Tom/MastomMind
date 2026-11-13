@@ -33,12 +33,12 @@ export function BilletReclamation({
 
   if (reclamation.etat === 'possible') {
     return (
-      <div className="billet billet--offert" role="status">
-        <span className="billet-tete">
+      <div className="reclam reclam--offert" role="status">
+        <span className="reclam-tete">
           <Sifflet />
           Billet de réclamation
         </span>
-        <span className="billet-texte">
+        <span className="reclam-texte">
           {foeName} ne propose plus depuis deux minutes. <em>Poinçonnez</em> pour réclamer la manche.
         </span>
       </div>
@@ -48,16 +48,16 @@ export function BilletReclamation({
   const compte = deadline === null ? null : formatCountdown(reste);
   if (reclamation.etat === 'en-cours') {
     return (
-      <div className="billet billet--poinconne" role="status">
-        <span className="billet-tete">
+      <div className="reclam reclam--poinconne" role="status">
+        <span className="reclam-tete">
           <Sifflet />
           Réclamation poinçonnée
         </span>
-        <span className="billet-texte">
+        <span className="reclam-texte">
           Le contrôleur a sifflé : {foeName} doit composter une rangée, sinon la manche est à vous.
         </span>
         {compte !== null && (
-          <span className="billet-compte" role="timer" aria-label={`Temps laissé à ${foeName} : ${compte}`}>
+          <span className="reclam-compte" role="timer" aria-label={`Temps laissé à ${foeName} : ${compte}`}>
             {compte}
           </span>
         )}
@@ -66,16 +66,16 @@ export function BilletReclamation({
   }
 
   return (
-    <div className="billet billet--contre" role="alert">
-      <span className="billet-tete">
+    <div className="reclam reclam--contre" role="alert">
+      <span className="reclam-tete">
         <Sifflet />
         Le contrôleur siffle
       </span>
-      <span className="billet-texte">
+      <span className="reclam-texte">
         <b>{foeName} attend votre proposition.</b> Compostez une rangée, ou la manche lui revient.
       </span>
       {compte !== null && (
-        <span className="billet-compte" role="timer" aria-label={`${foeName} attend votre proposition : ${compte}`}>
+        <span className="reclam-compte" role="timer" aria-label={`${foeName} attend votre proposition : ${compte}`}>
           {compte}
         </span>
       )}
@@ -86,7 +86,7 @@ export function BilletReclamation({
 /** Le sifflet du contrôleur, en trait. */
 function Sifflet(): JSX.Element {
   return (
-    <svg className="billet-sifflet" viewBox="0 0 32 20" aria-hidden="true" focusable="false">
+    <svg className="reclam-sifflet" viewBox="0 0 32 20" aria-hidden="true" focusable="false">
       <path d="M2 7h14a7 7 0 1 1-6.6 9.3L4 12H2z" fill="currentColor" />
       <circle cx="16" cy="13" r="3" fill="#fbf2df" />
       <path d="M22 3l3-2M26 6l4-1M21 1l1-1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
