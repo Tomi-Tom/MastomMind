@@ -122,7 +122,14 @@ export function wireGame(io: MinimalIO, store: RoomStore | null = null): Wired {
 
     socket.on('room:add-bot', (payload, ack) => {
       handle(ack, () => {
-        manager.addBot(socket.id, payload?.seat);
+        manager.addBot(socket.id, payload?.seat, payload?.level);
+        return null;
+      });
+    });
+
+    socket.on('room:bot-level', (payload, ack) => {
+      handle(ack, () => {
+        manager.setBotLevel(socket.id, payload?.level, payload?.seat);
         return null;
       });
     });
@@ -182,6 +189,15 @@ export function wireGame(io: MinimalIO, store: RoomStore | null = null): Wired {
     socket.on('game:ready', (_payload, ack) => {
       handle(ack, () => {
         manager.ready(socket.id);
+        return null;
+      });
+    });
+
+    // Réclamer la manche à un adversaire resté connecté sans proposer
+    // (R73 bis, R81 bis). Le serveur vérifie tout : qui, quand, et depuis quand.
+    socket.on('game:claim', (_payload, ack) => {
+      handle(ack, () => {
+        manager.claim(socket.id);
         return null;
       });
     });

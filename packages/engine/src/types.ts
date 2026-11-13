@@ -178,7 +178,17 @@ export type GameEvent =
   | { type: 'guess-made'; seat: number; guess: number[]; mark: Mark; index: number }
   | { type: 'code-cracked'; seat: number; attempts: number }
   | { type: 'attempts-exhausted'; seat: number }
-  | { type: 'round-over'; round: number; winner: number | null; codes: number[][] }
+  | {
+      type: 'round-over';
+      round: number;
+      winner: number | null;
+      codes: number[][];
+      /**
+       * Présent quand la manche a été **réclamée** (R73 bis, R81 bis) : le siège
+       * qui l'a réclamée, et qui la gagne. Absent dans tous les autres cas.
+       */
+      claimedBy?: number;
+    }
   | { type: 'match-over'; winner: number | null; scores: number[] };
 
 /** Résultat d'une transition : état neuf et événements survenus (R61). */

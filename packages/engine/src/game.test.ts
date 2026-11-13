@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyAction,
+  claimableBy,
+  claimRound,
   createGame,
   DEFAULT_OPTIONS,
   forfeit,
@@ -760,5 +762,67 @@ describe('forfait (R138, R140, R141)', () => {
     expect(() => forfeit(over, [0])).toThrowError(
       expect.objectContaining({ code: 'WRONG_PHASE' }),
     );
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Manche réclamée                                                     */
+/* ------------------------------------------------------------------ */
+
+describe('manche réclamée (R73 bis, R81 bis)', () => {
+  it('simultané : seul celui qui est à court d’essais peut réclamer, et il gagne la manche', () => {
+    const opened = run(start({ essais: 8 }), [
+      [0, code(0, 1, 2, 3)],
+      [1, code(3, 2, 1, 0)],
+    ]).state;
+    // Personne n'est à sec : on se dispute la course, rien à réclamer.
+    expect(claimableBy(opened, 0)).toBe(false);
+    expect(claimableBy(opened, 1)).toBe(false);
+
+    const dry = run(opened, repeat(0, guess(5, 5, 5, 5), 8)).state;
+    expect(isDone(dry, 0)).toBe(true);
+    expect(claimableBy(dry, 0)).toBe(true);
+    expect(claimableBy(dry, 1)).toBe(false);
+
+    const step = claimRound(dry, 0);
+    expect(types(step.events)).toEqual(['round-over']);
+    expect(step.events[0]).toMatchObject({ type: 'round-over', winner: 0, claimedBy: 0 });
+    expect(step.state.phase).toBe('round-over');
+    expect(step.state.scores).toEqual([1, 0]);
+    // Les deux codes sont révélés, comme à toute fin de manche (R101).
+    expect(step.state.revealed).toEqual([true, true]);
+  });
+
+  it('alterné : le codeur réclame au décodeur qui dort', () => {
+    const opened = run(start({ mode: 'alterne' }), [[0, code(0, 1, 2, 3)]]).state;
+    expect(opened.phase).toBe('guessing');
+    expect(claimableBy(opened, 0)).toBe(true);
+    expect(claimableBy(opened, 1)).toBe(false);
+    const step = claimRound(opened, 0);
+    expect(step.events[0]).toMatchObject({ type: 'round-over', winner: 0, claimedBy: 0 });
+  });
+
+  it('la manche réclamée peut finir le match', () => {
+    const opened = run(start({ manches: 1, essais: 8 }), [
+      [0, code(0, 1, 2, 3)],
+      [1, code(3, 2, 1, 0)],
+      ...repeat(1, guess(5, 5, 5, 5), 8),
+    ]).state;
+    const step = claimRound(opened, 1);
+    expect(types(step.events)).toEqual(['round-over', 'match-over']);
+    expect(step.state.winner).toBe(1);
+  });
+
+  it('refuse hors de propos, sans rien changer', () => {
+    const composing = start({});
+    expect(() => claimRound(composing, 0)).toThrow(IllegalActionError);
+    const opened = run(composing, [
+      [0, code(0, 1, 2, 3)],
+      [1, code(3, 2, 1, 0)],
+    ]).state;
+    const before = JSON.stringify(opened);
+    expect(() => claimRound(opened, 0)).toThrow(IllegalActionError);
+    expect(() => claimRound(opened, 7)).toThrow(IllegalActionError);
+    expect(JSON.stringify(opened)).toBe(before);
   });
 });
