@@ -20,7 +20,7 @@
  * peut donc rien laisser fuiter.
  */
 
-import { useId, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 
 import { colourLabel, colourOf, type ShapeId } from '../anim/tokens.js';
 
@@ -31,7 +31,7 @@ import { colourLabel, colourOf, type ShapeId } from '../anim/tokens.js';
  * visuelle voisine : sans ça, le triangle paraîtrait deux fois plus petit que
  * le carré et la lecture « à la forme » deviendrait une lecture « à la taille ».
  */
-const SHAPE_PATH: Record<ShapeId, string> = {
+export const SHAPE_PATH: Record<ShapeId, string> = {
   circle: 'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0Z',
   square: 'M4.4 4.4h15.2v15.2H4.4Z',
   diamond: 'M12 1.4 22.6 12 12 22.6 1.4 12Z',
@@ -84,7 +84,6 @@ export function ColourChip({
   className = '',
   style,
 }: ColourChipProps) {
-  const gradientId = useId();
   const px = CHIP_PX[size];
   const filled = colour !== null && !masked;
   const paint = filled ? colourOf(colour) : null;
@@ -93,16 +92,16 @@ export function ColourChip({
   const socketStyle: CSSProperties = {
     width: px,
     height: px,
-    // Le logement est un renfoncement de verre : la teinte n'y apparaît qu'en
-    // halo, pour que la forme reste la première chose qu'on lise.
+    // Un logement vide est un trou dans la bakélite ; un logement plein porte
+    // la tête du pion, colorée dans la masse, l'emblème en relief par-dessus.
     background:
       paint === null
-        ? 'radial-gradient(120% 120% at 30% 22%, rgb(255 255 255 / 0.06), rgb(12 14 18 / 0.65))'
-        : `radial-gradient(120% 120% at 30% 22%, ${paint.glow}, rgb(12 14 18 / 0.72))`,
+        ? 'radial-gradient(circle at 50% 45%, #120806 0 34%, #2a150e 36%, #3b2119 70%)'
+        : `radial-gradient(circle at 50% 30%, color-mix(in srgb, ${paint.hue} 55%, #fff) 0, ${paint.hue} 38%, ${paint.shade} 100%)`,
     boxShadow:
       paint === null
-        ? 'inset 0 1px 3px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(207 214 221 / 0.14)'
-        : `inset 0 1px 3px rgb(0 0 0 / 0.5), inset 0 0 0 1px ${paint.hue}, 0 0 ${String(Math.round(px / 2))}px -2px ${paint.glow}`,
+        ? 'inset 0 1px 3px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(239 230 207 / 0.12)'
+        : 'inset 0 -3px 4px rgb(0 0 0 / 0.35), inset 0 2px 2px rgb(255 255 255 / 0.35), 0 3px 4px -1px rgb(20 8 4 / 0.6)',
     opacity: dimmed ? 0.42 : 1,
     ...style,
   };
@@ -114,21 +113,15 @@ export function ColourChip({
           <svg
             viewBox="0 0 24 24"
             className="mm-shape"
-            width={Math.round(px * 0.62)}
-            height={Math.round(px * 0.62)}
+            width={Math.round(px * 0.58)}
+            height={Math.round(px * 0.58)}
             aria-hidden="true"
             focusable="false"
           >
-            <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={paint.hue} />
-                <stop offset="100%" stopColor={paint.shade} />
-              </linearGradient>
-            </defs>
             <path
               d={SHAPE_PATH[paint.shape]}
-              fill={`url(#${gradientId})`}
-              stroke={paint.hue}
+              fill={paint.ink}
+              stroke="rgb(0 0 0 / 0.28)"
               strokeWidth={1.1}
               strokeLinejoin="round"
             />

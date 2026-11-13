@@ -1,23 +1,28 @@
 @import 'tailwindcss';
 
-/* Les trois voix de la salle d'écoute, en sous-ensemble latin seulement :
+/* Les trois voix du Train de nuit, en sous-ensemble latin seulement :
    `@fontsource` sert un fichier par plage Unicode, et importer la feuille
    complète embarquerait le cyrillique, le grec et le vietnamien dans le
    paquet d'un jeu francophone. `lib/polices.test.ts` le vérifie.
 
-   Space Mono pour les chiffres et les codes — une machine à écrire de bureau
-   d'écoute, pas un terminal ; Inter Tight pour le texte courant, étroite comme
-   une notice technique ; Oswald pour les libellés sérigraphiés sur le châssis.
+   Antonio pour les palettes du tableau des départs, les chiffres et les
+   titres ; Encode Sans Semi Condensed pour le texte courant, étroite comme
+   une fiche horaire ; Courier Prime pour le billet seulement.
    */
-@import '@fontsource/space-mono/latin-400.css';
-@import '@fontsource/space-mono/latin-700.css';
-@import '@fontsource/inter-tight/latin-400.css';
-@import '@fontsource/inter-tight/latin-600.css';
-@import '@fontsource/oswald/latin-600.css';
+@import '@fontsource/antonio/latin-600.css';
+@import '@fontsource/antonio/latin-700.css';
+@import '@fontsource/encode-sans-semi-condensed/latin-400.css';
+@import '@fontsource/encode-sans-semi-condensed/latin-600.css';
+@import '@fontsource/encode-sans-semi-condensed/latin-700.css';
+@import '@fontsource/courier-prime/latin-400.css';
+@import '@fontsource/courier-prime/latin-700.css';
 
 /* Le cadre commun de la collection. Il n'écrit aucune couleur : les quatre
    variables du `:root` ci-dessous lui donnent celles de MastomMind. */
 @import '@tombp/arcade/arcade.css';
+
+/* Le Train de nuit : hall, wagon-restaurant, tableau des arrivées. */
+@import './train/train.css';
 
 /**
  * MastomMind, direction artistique : **la salle d'écoute, 1974**.
@@ -51,10 +56,11 @@
  */
 
 @theme {
-  --font-sans: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  /** Les libellés sérigraphiés sur le châssis — capitales étroites, espacées. */
-  --font-plaque: 'Oswald', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Encode Sans Semi Condensed', ui-sans-serif, system-ui, sans-serif;
+  /** Les chiffres et les codes : les palettes du tableau des départs. */
+  --font-mono: 'Antonio', ui-sans-serif, system-ui, sans-serif;
+  /** Les libellés des plaques émaillées — capitales étroites, espacées. */
+  --font-plaque: 'Antonio', ui-sans-serif, system-ui, sans-serif;
 
   /* L'acier brossé, du plus profond au plus éclairé. Gris tirant sur le vert,
      jamais bleu : le bleu appartenait au tableau de bord d'avant. */
@@ -76,38 +82,37 @@
 :root {
   color-scheme: dark;
 
-  /** Les deux fonds. Tout le reste est mesuré contre eux. */
-  --steel: #12151a;
-  --bakelite: #2a2119;
+  /** Les deux fonds de la disposition souple : le hall de gare, la bakélite
+      du jeu de voyage. Tout le reste est mesuré contre eux. */
+  --steel: #1b222b;
+  --bakelite: #3a2119;
 
-  /** Les trois encres, en chrome. Les trois passent sur les deux fonds. */
-  --ink-hi: #e8edf2;
-  --ink-mid: #aab3bd;
-  --ink-lo: #8d96a1;
+  /** Les trois encres, couleur lettre de palette. Les trois passent sur les deux fonds. */
+  --ink-hi: #efe6cf;
+  --ink-mid: #cfc5ae;
+  --ink-lo: #aaa18e;
 
-  /** Le phosphore directeur : ce qui est vivant, ce qui attend une action. */
-  --neon: #7dff9c;
-  --neon-soft: rgb(125 255 156 / 0.16);
-  --neon-line: rgb(125 255 156 / 0.42);
+  /** Le soleil couchant : ce qui est vivant, ce qui attend une action. */
+  --neon: #f2a541;
+  --neon-soft: rgb(242 165 65 / 0.16);
+  --neon-line: rgb(242 165 65 / 0.42);
 
-  /** Le siège adverse : du chrome, pas une seconde couleur vive. Un seul
-      accent vivant à l'écran, c'est la règle citée plus haut. */
-  --signal: #cfd6dd;
-  --signal-soft: rgb(207 214 221 / 0.14);
+  /** Le siège adverse : le bleu clair des plaques émaillées. */
+  --signal: #9fc6d0;
+  --signal-soft: rgb(159 198 208 / 0.14);
 
-  --good: #7dff9c;
-  /** Relevé de #e5484d : l'alerte passait à 4,03 sur la bakélite. */
-  --danger: #ef6a6e;
+  --good: #9fd38a;
+  --danger: #ff7b6e;
   --warn: #ffb545;
 
-  --line-soft: rgb(207 214 221 / 0.12);
-  --line-firm: rgb(207 214 221 / 0.24);
+  --line-soft: rgb(239 230 207 / 0.12);
+  --line-firm: rgb(239 230 207 / 0.24);
 
-  /* Lumière froide et rasante : les panneaux flottent, ils ne reposent pas. */
+  /* Lumière chaude, posée : les panneaux reposent sur la table. */
   --lift-1: 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 8px rgb(0 0 0 / 0.5);
   --lift-2: 0 1px 0 rgb(255 255 255 / 0.05), 0 14px 30px -14px rgb(0 0 0 / 0.85);
   --lift-3: 0 1px 0 rgb(255 255 255 / 0.06), 0 34px 70px -30px rgb(0 0 0 / 0.95);
-  --carve: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(207 214 221 / 0.1);
+  --carve: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(239 230 207 / 0.1);
 
   /**
    * Ce que `@tombp/arcade` demande, et rien de plus : le meuble est commun
@@ -116,11 +121,11 @@
    * s'allument de la même couleur que ce qui attend une action ailleurs.
    */
   --arcade-encre: var(--ink-mid);
-  --arcade-fond: rgb(24 28 34 / 0.72);
+  --arcade-fond: rgb(26 27 29 / 0.9);
   --arcade-trait: var(--line-firm);
   --arcade-accent: var(--neon);
   /* Le texte posé sur l'accent : la nuit la plus profonde, jamais du noir pur. */
-  --arcade-fond-sur-accent: #0c0e12;
+  --arcade-fond-sur-accent: #1d140e;
 }
 
 * {
@@ -149,7 +154,7 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--ink-hi);
-  background: var(--color-acier-950);
+  background: #141920;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   /* On tape des pastilles, on ne lit pas un texte : le halo bleu du tap et la
@@ -207,7 +212,7 @@ label {
 .mm-barre {
   padding-top: 0.5rem;
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgb(12 14 18 / 0.4), var(--color-acier-950) 40%);
+  background: linear-gradient(180deg, rgb(20 25 32 / 0.4), #141920 40%);
   border-top: 1px solid var(--line-soft);
 }
 
@@ -221,7 +226,7 @@ label {
  */
 .mm-barre-lobby {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgb(12 14 18 / 0), var(--color-acier-950) 30%);
+  background: linear-gradient(180deg, rgb(20 25 32 / 0), #141920 30%);
 }
 
 /** Le défilement des pistes reste dans sa bande, sans entraîner la page. */
@@ -385,47 +390,8 @@ textarea {
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(90% 60% at 12% 0%, rgb(125 255 156 / 0.11) 0%, transparent 62%),
-    radial-gradient(80% 60% at 92% 12%, rgb(207 214 221 / 0.09) 0%, transparent 58%),
-    linear-gradient(180deg, var(--color-acier-900) 0%, var(--color-acier-950) 100%);
-}
-
-.mm-deck::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.5;
-  background-image:
-    linear-gradient(rgb(207 214 221 / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(207 214 221 / 0.05) 1px, transparent 1px),
-    linear-gradient(rgb(207 214 221 / 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(207 214 221 / 0.09) 1px, transparent 1px);
-  background-size:
-    28px 28px,
-    28px 28px,
-    140px 140px,
-    140px 140px;
-  mask-image: radial-gradient(120% 100% at 50% 0%, #000 10%, transparent 78%);
-}
-
-/**
- * Le balayage : une ligne de lumière qui descend lentement.
- *
- * C'est le seul mouvement permanent de l'écran. Il dit « la console est
- * allumée » sans jamais attirer le regard vers un endroit précis.
- */
-.mm-deck::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 40vh;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(180deg, transparent, rgb(125 255 156 / 0.055), transparent);
-  animation: mm-scan 11s linear infinite;
+    radial-gradient(120% 70% at 8% 0%, rgb(242 165 65 / 0.16), transparent 55%),
+    linear-gradient(180deg, #27303b 0%, #1b222b 70%, #141920 100%);
 }
 
 /* --- Verre ------------------------------------------------------------ */
@@ -433,12 +399,9 @@ textarea {
 /** Panneau translucide. Le filet clair en haut est l'arête de la plaque. */
 .mm-glass {
   position: relative;
-  background:
-    linear-gradient(180deg, rgb(207 214 221 / 0.075) 0%, rgb(207 214 221 / 0.02) 44%, rgb(0 0 0 / 0.18) 100%),
-    rgb(24 28 34 / 0.78);
-  border: 1px solid var(--line-soft);
+  background: linear-gradient(#1a1b1d, #121314);
+  border: 1px solid #2c2e31;
   box-shadow: var(--lift-3);
-  backdrop-filter: blur(14px);
 }
 
 .mm-glass::before {
@@ -470,13 +433,13 @@ textarea {
   position: relative;
   overflow: hidden;
   font-weight: 700;
-  color: #0c0e12;
-  background: linear-gradient(180deg, #6ff3ff 0%, var(--neon) 46%, #0f9db0 100%);
+  color: #1d140e;
+  background: linear-gradient(180deg, #f6a35c 0%, #e5641c 50%, #b6470f 100%);
   border: none;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.55),
     inset 0 -2px 0 rgb(0 0 0 / 0.22),
-    0 0 24px -6px rgb(125 255 156 / 0.75),
+    0 6px 0 #7d300b,
     0 10px 22px -12px rgb(0 0 0 / 0.9);
   transition:
     transform 120ms cubic-bezier(0.2, 0.8, 0.3, 1),
@@ -492,7 +455,7 @@ textarea {
     transform: translateY(-1px);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.6),
-      0 0 34px -4px rgb(125 255 156 / 0.9),
+      0 6px 0 #7d300b,
       0 14px 26px -14px rgb(0 0 0 / 0.9);
   }
 }
@@ -505,7 +468,7 @@ textarea {
 .mm-neon:disabled {
   cursor: not-allowed;
   color: var(--ink-lo);
-  background: rgb(28 37 66 / 0.7);
+  background: #3a3532;
   box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
@@ -579,7 +542,7 @@ summary::-webkit-details-marker {
 }
 
 .mm-seg-item[aria-checked='true'] {
-  color: #0c0e12;
+  color: #1d140e;
 }
 
 /* Les onglets « Vous / Lui » du duel : le segment choisi s'allume au
@@ -588,7 +551,7 @@ summary::-webkit-details-marker {
    raconter — une règle suffit. */
 .mm-seg-item[aria-selected='true'] {
   background: var(--neon);
-  color: #0c0e12;
+  color: #1d140e;
 }
 
 .mm-seg-item:disabled {
@@ -664,7 +627,7 @@ summary::-webkit-details-marker {
 }
 
 .mm-shape {
-  filter: drop-shadow(0 0 4px rgb(0 0 0 / 0.55));
+  display: block;
 }
 
 /** Le point d'interrogation d'un code scellé : mono, pâle, immobile. */
@@ -748,10 +711,10 @@ summary::-webkit-details-marker {
 @keyframes mm-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(125 255 156 / 0.45);
+    box-shadow: 0 0 0 0 rgb(242 165 65 / 0.45);
   }
   70% {
-    box-shadow: 0 0 0 10px rgb(125 255 156 / 0);
+    box-shadow: 0 0 0 10px rgb(242 165 65 / 0);
   }
 }
 
@@ -792,7 +755,6 @@ summary::-webkit-details-marker {
  * remplit d'un coup serait moins lisible, pas plus confortable.
  */
 @media (prefers-reduced-motion: reduce) {
-  .mm-deck::after,
   .anim-pulse,
   .anim-blink {
     animation: none;
