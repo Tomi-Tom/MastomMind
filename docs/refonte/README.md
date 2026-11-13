@@ -15,6 +15,27 @@ sous `docs/refonte/`.
 
 
 
+## Corrections moteur du 13 novembre 2026
+
+Branche `consistance-moteur`, d'après l'audit du 13 novembre
+(`_suivi/rapports/mastommind-audit.md`) :
+
+- **Robot humain, trois niveaux** (P1-2) : 8 à 40 s par essai selon ce qui
+  reste à trouver, `debutant` / `joueur` (défaut) / `redoutable`, rendez-vous
+  par siège. En 4 × 6, « joueur » casse en 5,8 essais et 102 s de médiane,
+  contre 4,6 essais et 3,4 s avant (R152 à R155, D23).
+- **Réclamer la manche** (P2-5) : R73 bis, R81 bis. **Battement de cœur** :
+  R135 bis, D24. **Code tiré annoncé** : R54 bis.
+- **Tempo partagé** : `packages/engine/src/pacing.ts` (R149, R150), à consommer
+  par le client à la place de `HOLD` et `PEG_MS`.
+- **Tests du moteur verts sur une machine chargée** (P2-8).
+- **Chronomètre de production** (P1-1) : `main` n'arme aucune échéance sur une
+  proposition, et le Worker monte le même `wireGame`. Un test le vérifie sur la
+  pile du Worker (`table-figee.test.ts`). **Il reste à redéployer le Worker**
+  (`npm run deploy -w @mastommind/worker`, identifiants Cloudflare de Tom),
+  puis à refaire `sonde-duo.mjs` : en recherche, `deadlineDurationMs` doit
+  valoir `null`.
+
 ## Où en est-on
 
 **Vague 1 terminée le 13 septembre 2026**, puis **vague 2 entamée le 13 et
