@@ -14,7 +14,15 @@
 
 import { create } from 'zustand';
 
-import type { Attempt, GameEvent, GameView, RoomView, SyncPayload } from '@mastommind/engine';
+import {
+  CLAIM_GRACE_MS,
+  type Attempt,
+  type GameEvent,
+  type GameView,
+  type NoticePayload,
+  type RoomView,
+  type SyncPayload,
+} from '@mastommind/engine';
 
 import { nextClockOffset } from './clock.js';
 import type { Beat } from './queue.js';
@@ -56,11 +64,19 @@ interface StoreState {
   clockOffset: number | null;
   notices: Notice[];
   announcements: Announcement[];
+  /**
+   * La dernière manche **réclamée** (R73 bis, R81 bis), d'après
+   * `round-over.claimedBy` : la vue de partie ne le garde pas, l'écran de fin
+   * en a besoin pour dire pourquoi la manche est tombée.
+   */
+  claimed: { round: number; seat: number } | null;
 
   setConnected: (connected: boolean) => void;
   setPlayerId: (playerId: string | null) => void;
   setSyncing: (syncing: boolean) => void;
   pushNotice: (message: string, tone?: 'info' | 'error') => void;
+  /** Un avis du serveur : reconnaît ceux qui ont un code machine (`AUTO_CODE`). */
+  receiveNotice: (notice: NoticePayload) => void;
   dismissNotice: (id: number) => void;
   dismissAnnouncement: (id: number) => void;
   applyState: (payload: SyncPayload) => void;
@@ -102,6 +118,7 @@ export const useStore = create<StoreState>((set) => ({
   clockOffset: null,
   notices: [],
   announcements: [],
+  claimed: null,
 
   setConnected: (connected) => set({ connected }),
   setPlayerId: (playerId) => set({ playerId }),
@@ -118,6 +135,9 @@ export const useStore = create<StoreState>((set) => ({
       };
     }),
 
+  receiveNotice: ({ message, tone, code }) =>
+    useStore.getState().pushNotice(code === 'AUTO_CODE' ? AUTO_CODE_MESSAGE : message, tone),
+
   dismissNotice: (id) =>
     set((state) => ({ notices: state.notices.filter((notice) => notice.id !== id) })),
 
@@ -127,12 +147,27 @@ export const useStore = create<StoreState>((set) => ({
     })),
 
   applyState: (payload) =>
-    set((state) => ({
-      room: payload.room,
-      game: payload.game,
-      clockOffset: nextClockOffset(state.clockOffset, payload.serverNow, Date.now()),
-      shown: clampShown(state.shown, payload.game),
-    })),
+    set((state) => {
+      // Le coup de sifflet : une réclamation commence. Un `sync` qui la répète
+      // ne resiffle pas, et qui recharge la page la lit sur le billet, sans
+      // coup de sifflet (pas de table connue avant).
+      const avant = state.room?.claimedBy ?? null;
+      const apres = payload.room.claimedBy ?? null;
+      const sifflet =
+        state.room !== null && apres !== null && apres !== avant ? claimAnnouncement(payload.room, apres) : null;
+      if (sifflet !== null && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('mastommind:sifflet', { detail: { seat: apres } }));
+      }
+      return {
+        room: payload.room,
+        game: payload.game,
+        clockOffset: nextClockOffset(state.clockOffset, payload.serverNow, Date.now()),
+        shown: clampShown(state.shown, payload.game),
+        ...(sifflet === null
+          ? {}
+          : { announcements: [...state.announcements, sifflet].slice(-MAX_ANNOUNCEMENTS) }),
+      };
+    }),
 
   playBeat: (beat) =>
     set((state) => {
@@ -149,8 +184,18 @@ export const useStore = create<StoreState>((set) => ({
       for (const reveal of beat.reveal) shown[reveal.seat] = reveal.count;
 
       const announcement = describe(beat.event, state.room);
+      const event = beat.event;
+      const claimed =
+        event.type === 'round-over'
+          ? event.claimedBy === undefined
+            ? null
+            : { round: event.round, seat: event.claimedBy }
+          : event.type === 'round-started'
+            ? null
+            : state.claimed;
       return {
         shown,
+        claimed,
         beat: { id: nextId(), event: beat.event },
         announcements:
           announcement === null
@@ -168,8 +213,24 @@ export const useStore = create<StoreState>((set) => ({
       beat: null,
       syncing: false,
       announcements: [],
+      claimed: null,
     }),
 }));
+
+/** L'avis `AUTO_CODE`, dit dans la langue de la table. */
+export const AUTO_CODE_MESSAGE =
+  'Le temps de composer est écoulé : le contrôleur a tiré votre code au hasard.';
+
+function claimAnnouncement(room: RoomView, seat: number): Announcement {
+  const other = room.players.find((player) => player.seat !== seat);
+  return {
+    id: nextId(),
+    text: 'Le contrôleur siffle',
+    detail: `${nameAtSeat(room, seat)} réclame la manche : ${other?.name ?? 'son adversaire'} a ${String(Math.round(CLAIM_GRACE_MS / 1000))} s pour proposer`,
+    seat,
+    tone: 'bad',
+  };
+}
 
 /* ------------------------------------------------------------------ */
 /* Sélecteurs                                                          */
@@ -282,7 +343,12 @@ function describe(event: GameEvent, room: RoomView | null): Announcement | null 
           event.winner === null
             ? `Manche ${String(event.round)} nulle`
             : `${nameAtSeat(room, event.winner)} remporte la manche ${String(event.round)}`,
-        detail: event.winner === null ? 'on la rejoue, le score ne bouge pas' : null,
+        detail:
+          event.winner === null
+            ? 'on la rejoue, le score ne bouge pas'
+            : event.claimedBy !== undefined
+              ? 'manche réclamée : l’adversaire ne proposait plus'
+              : null,
         seat: event.winner,
         tone: event.winner === null ? 'neutral' : 'good',
       };

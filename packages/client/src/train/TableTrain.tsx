@@ -18,11 +18,14 @@ import { opponentOf, type GameView, type RoomView } from '@mastommind/engine';
 
 import { colourLabel, colourOf, prefersReducedMotion } from '../anim/tokens.js';
 import { Deadline } from '../components/Deadline.js';
-import { guess, ready, resign, submitCode } from '../lib/actions.js';
+import { claimRound, guess, ready, resign, submitCode } from '../lib/actions.js';
+import { formatCountdown, useRemaining } from '../lib/clock.js';
 import { outcomeOf, taskOf } from '../lib/duel.js';
 import { qualite } from '../lib/qualite/index.js';
+import { useReclamation } from '../lib/reclamation.js';
 import { deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
 import { Arrivees, MOMENT_MS } from './Arrivees.js';
+import { BilletReclamation } from './Billet.js';
 import { Carnet } from './Carnet.js';
 import { Fiche } from './Fiche.js';
 import { ECHELLE_LUI, mesures, PLATEAU_LUI, PLATEAU_MOI } from './geometrie.js';
@@ -58,6 +61,8 @@ export function TableTrain({ room, game }: { room: RoomView; game: GameView }): 
   const foeOutcome = outcomeOf(game, foe);
   const myCode = game.codes[me] ?? null;
   const foeCode = game.codes[foe] ?? null;
+  // Réclamer la manche (R73 bis, R81 bis) : `claimableAt` est indexé par siège.
+  const reclamation = useReclamation(room, me, clockOffset);
 
   /* ---------------- Le grand moment ---------------- */
 
@@ -161,7 +166,9 @@ export function TableTrain({ room, game }: { room: RoomView; game: GameView }): 
           pret: saisie.full,
           action: saisie.full ? saisie.submit : null,
         }
-      : finished && revoir && game.canReady
+      : !finished && reclamation.etat === 'possible'
+        ? { lib: 'Réclamer', sous: 'la manche (billet)', pret: true, action: () => void claimRound() }
+        : finished && revoir && game.canReady
         ? { lib: 'Manche suivante', sous: 'quand vous avez lu les codes', pret: true, action: () => void ready() }
         : { lib: 'Composter', sous: 'la rangée (Entrée)', pret: false, action: null };
 
@@ -184,7 +191,7 @@ export function TableTrain({ room, game }: { room: RoomView; game: GameView }): 
             durationMs={room.deadlineDurationMs}
             offset={clockOffset}
             accent="#7a2a1f"
-            label="Votre temps de réflexion"
+            label={reclamation.etat === 'contre-moi' ? `${foeName} attend votre proposition` : 'Votre temps de réflexion'}
             compact
           />
             {myOutcome !== null && (
@@ -220,7 +227,7 @@ export function TableTrain({ room, game }: { room: RoomView; game: GameView }): 
             durationMs={room.deadlineDurationMs}
             offset={clockOffset}
             accent="#7a2a1f"
-            label={`Temps de ${foeName}`}
+            label={reclamation.etat === 'en-cours' ? `Temps laissé à ${foeName} pour proposer` : `Temps de ${foeName}`}
             compact
           />
             {foeOutcome !== null && (
@@ -277,9 +284,16 @@ export function TableTrain({ room, game }: { room: RoomView; game: GameView }): 
         </div>
 
         <Chevalet room={room} game={game} myName={myName} foeName={foeName} />
-        <p className="consigne" role="status" aria-live="polite">
-          <Consigne task={task} game={game} foeName={foeName} full={saisie.full} manque={saisie.draft.filter((s) => s === null).length} />
-        </p>
+        {!finished && (reclamation.etat === 'possible' || reclamation.etat === 'en-cours' || reclamation.etat === 'contre-moi') ? (
+          <BilletReclamation reclamation={reclamation} foeName={foeName} offset={clockOffset} />
+        ) : (
+          <p className="consigne" role="status" aria-live="polite">
+            <Consigne task={task} game={game} foeName={foeName} full={saisie.full} manque={saisie.draft.filter((s) => s === null).length} />
+            {!finished && reclamation.etat === 'bientot' && (
+              <Bientot at={reclamation.at} offset={clockOffset} foeName={foeName} />
+            )}
+          </p>
+        )}
         <button
           type="button"
           className={`poincon${poincon.pret ? ' poincon--pret' : ''}`}
@@ -454,6 +468,16 @@ function Consigne({
   if (outcome === 'cracked') return <>Code cassé. {foeName} joue encore.</>;
   if (outcome === 'exhausted') return <>Plus de place au plateau. {foeName} cherche encore.</>;
   return <>{foeName} cherche encore.</>;
+}
+
+/** On attend un adversaire muet : le billet de réclamation viendra. */
+function Bientot({ at, offset, foeName }: { at: number; offset: number | null; foeName: string }): JSX.Element {
+  const reste = useRemaining(at, offset);
+  return (
+    <small className="consigne-sous">
+      {foeName} ne propose plus ? Vous pourrez réclamer la manche dans {formatCountdown(reste)}.
+    </small>
+  );
 }
 
 /** L'abandon, dans le carnet : il demande une confirmation (R140). */

@@ -76,7 +76,7 @@ export function App() {
   useEffect(() => {
     const store = useStore.getState();
     const onSync = (payload: SyncPayload) => queue.push(payload);
-    const onNotice = ({ message, tone }: NoticePayload) => store.pushNotice(message, tone);
+    const onNotice = (notice: NoticePayload) => store.receiveNotice(notice);
     const onConnect = () => {
       store.setConnected(true);
       setEpoch((value) => value + 1);

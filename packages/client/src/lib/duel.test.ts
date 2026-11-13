@@ -180,6 +180,12 @@ describe('explication du résultat d’une manche', () => {
     expect(reason).toContain('moins');
   });
 
+  it('dit qu’une manche a été réclamée, même si le gagnant avait cassé un code avant (R81 bis)', () => {
+    const reason = roundReason({ ...alterne, crackedIn: [4, null], roundWinner: 0 }, 'Ada', 0);
+    expect(reason).toContain('réclamé');
+    expect(reason).not.toContain('moins');
+  });
+
   it('explique qu’une manche nulle ne coûte rien (R94, D9)', () => {
     const nobody = roundReason(
       { ...simultane, crackedIn: [null, null], roundWinner: null },
