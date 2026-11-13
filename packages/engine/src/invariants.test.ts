@@ -82,7 +82,19 @@ function validCombinations(): RoomOptions[] {
 const COMBINATIONS = validCombinations();
 const MATCHES = 2000;
 /** Découpage en lots : un seul test de 2000 matchs ne rend aucun compte. */
-const BATCH = 250;
+const BATCH = 100;
+/**
+ * Rendre la main au fil de Vitest entre deux matchs.
+ *
+ * Un lot synchrone de plusieurs dizaines de secondes privait le fil du worker
+ * de toute respiration : sur une machine chargée, le canal de compte rendu
+ * expirait (`Timeout calling "onTaskUpdate"`) et `npm test` sortait en erreur
+ * alors que tout passait (audit, P2-8). Un `setImmediate` par match suffit, et
+ * ne coûte rien.
+ */
+function breathe(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
 /** Borne dure sur le nombre d'actions, pour ne jamais boucler sans fin. */
 const MAX_ACTIONS = 40_000;
 /** Une suite de manches nulles est possible mais rarissime : on la borne. */
@@ -329,8 +341,9 @@ describe('invariants sur 2000 matchs complets', () => {
   for (let batch = 0; batch * BATCH < MATCHES; batch += 1) {
     const first = batch * BATCH;
     const last = Math.min(first + BATCH, MATCHES);
-    it(`matchs ${String(first)}..${String(last - 1)} : chacun se termine proprement`, () => {
+    it(`matchs ${String(first)}..${String(last - 1)} : chacun se termine proprement`, async () => {
       for (let index = first; index < last; index += 1) {
+        await breathe();
         const outcome = playMatch(index);
         const threshold = winThreshold(outcome.options.manches);
         // R91, R95 : le vainqueur est celui qui atteint le seuil.
@@ -350,11 +363,12 @@ describe('invariants sur 2000 matchs complets', () => {
     expect(playMatch(1_234)).toEqual(playMatch(1_234));
   });
 
-  it('les deux modes et les deux sièges gagnent au fil du fuzz', () => {
+  it('les deux modes et les deux sièges gagnent au fil du fuzz', async () => {
     const winners = new Set<string>();
     // Le pas de 61 est premier avec le nombre de combinaisons : il balaie les
     // deux modes, là où les 200 premiers index restent dans le premier bloc.
     for (let index = 0; index < 200; index += 1) {
+      await breathe();
       const outcome = playMatch(index * 61);
       winners.add(`${outcome.options.mode}:${String(outcome.winner)}`);
     }
