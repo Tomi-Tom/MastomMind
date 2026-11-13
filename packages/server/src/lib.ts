@@ -8,7 +8,14 @@
  * Node qu'il ne saurait pas démarrer.
  */
 
-export { ChannelIO, type ChannelSession, type ChannelSocket, type ShimSocket } from './channel-io.js';
+export {
+  ChannelIO,
+  SILENCE_SWEEP_MS,
+  type ChannelIOOptions,
+  type ChannelSession,
+  type ChannelSocket,
+  type ShimSocket,
+} from './channel-io.js';
 export { wireGame, type MinimalIO, type Wired } from './wire.js';
 export {
   RoomError,

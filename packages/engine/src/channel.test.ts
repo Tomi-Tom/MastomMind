@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeClientFrame, encodeFrame } from './transport.js';
 
 import { Channel, type SocketLike } from './channel.js';
+import { CLIENT_SILENCE_MS, HEARTBEAT_MS } from './protocol.js';
 
 /** Un WebSocket de laboratoire, piloté à la main. */
 class FakeSocket implements SocketLike {
@@ -293,5 +294,70 @@ describe('la coupure demandée', () => {
     FakeSocket.last?.drop();
     vi.advanceTimersByTime(10_000);
     expect(FakeSocket.opened).toBeGreaterThan(2);
+  });
+});
+
+describe('battement de cœur', () => {
+  /** Les `ping` émis sur cette socket. */
+  function pings(socket: FakeSocket): number {
+    return socket.sent.filter((raw) => decodeClientFrame(raw)?.e === 'ping').length;
+  }
+
+  it(`envoie un ping toutes les ${String(HEARTBEAT_MS / 1000)} s tant que la connexion vit`, () => {
+    const socket = connect();
+    vi.advanceTimersByTime(HEARTBEAT_MS - 1);
+    expect(pings(socket)).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(pings(socket)).toBe(1);
+    // Le serveur répond : la connexion reste ouverte indéfiniment.
+    for (let beat = 0; beat < 10; beat += 1) {
+      socket.receive({ t: 'ack', id: socket.lastRequest().id, r: { ok: true, data: null } });
+      vi.advanceTimersByTime(HEARTBEAT_MS);
+    }
+    expect(pings(socket)).toBe(11);
+    expect(socket.closed).toBe(false);
+    expect(channel.connected).toBe(true);
+  });
+
+  it('l’ancien Worker répond « Demande inconnue » : cela suffit à le croire vivant', () => {
+    const socket = connect();
+    for (let beat = 0; beat < 6; beat += 1) {
+      vi.advanceTimersByTime(HEARTBEAT_MS);
+      socket.receive({ t: 'ack', id: socket.lastRequest().id, r: { ok: false, error: 'Demande inconnue' } });
+    }
+    expect(socket.closed).toBe(false);
+    expect(channel.connected).toBe(true);
+  });
+
+  it(`sans rien recevoir pendant ${String(CLIENT_SILENCE_MS / 1000)} s, ferme, émet disconnect et se reconnecte`, () => {
+    const socket = connect();
+    const lost = vi.fn();
+    channel.on('disconnect', lost);
+    vi.advanceTimersByTime(CLIENT_SILENCE_MS - 1);
+    expect(lost).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(socket.closed).toBe(true);
+    expect(lost).toHaveBeenCalledTimes(1);
+    expect(channel.connected).toBe(false);
+    // La vraie fermeture, quand elle finit par arriver, ne rejoue rien.
+    socket.drop();
+    expect(lost).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(500);
+    expect(FakeSocket.opened).toBe(2);
+  });
+
+  it('une demande en vol est rejetée quand le silence coupe la connexion', async () => {
+    connect();
+    const pending = channel.request('game:guess', { guess: [0, 1, 2, 3] });
+    vi.advanceTimersByTime(CLIENT_SILENCE_MS);
+    await expect(pending).rejects.toThrow();
+  });
+
+  it('se tait après un `disconnect` volontaire', () => {
+    const socket = connect();
+    channel.disconnect();
+    vi.advanceTimersByTime(HEARTBEAT_MS * 4);
+    expect(pings(socket)).toBe(0);
+    expect(FakeSocket.opened).toBe(1);
   });
 });

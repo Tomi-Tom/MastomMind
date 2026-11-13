@@ -12,7 +12,13 @@
  * serveur et par le Durable Object.
  */
 
-import type { Ack, NoticePayload, SyncPayload } from './protocol.js';
+import {
+  CLIENT_SILENCE_MS,
+  HEARTBEAT_MS,
+  type Ack,
+  type NoticePayload,
+  type SyncPayload,
+} from './protocol.js';
 import { decodeServerFrame, encodeFrame } from './transport.js';
 
 /**
@@ -98,6 +104,10 @@ export class Channel {
   private retryMs = RETRY_MIN_MS;
   private retryTimer: TimerHandle | null = null;
   private stopped = false;
+  /** Prochain `ping`, tant que la connexion est ouverte. */
+  private beatTimer: TimerHandle | null = null;
+  /** Fermeture forcée si le serveur se tait `CLIENT_SILENCE_MS`. */
+  private silenceTimer: TimerHandle | null = null;
 
   /** Vrai entre l'ouverture effective et la coupure. */
   connected = false;
@@ -164,6 +174,7 @@ export class Channel {
    */
   disconnect(): void {
     this.stopped = true;
+    this.stopHeartbeat();
     if (this.retryTimer !== null) this.timers.clear(this.retryTimer);
     this.retryTimer = null;
     this.socket?.close();
@@ -198,26 +209,90 @@ export class Channel {
     socket.onopen = () => {
       this.connected = true;
       this.retryMs = RETRY_MIN_MS;
+      this.startHeartbeat(socket);
       this.emit('connect');
     };
 
     socket.onmessage = (event) => {
+      if (this.socket === socket) this.heard(socket);
       this.receive(event.data);
     };
 
     socket.onclose = () => {
-      const wasConnected = this.connected;
-      this.connected = false;
-      this.socket = null;
-      // Ce qui était en vol décrit une réponse qui n'arrivera jamais.
-      this.abortPending('Connexion perdue');
-      if (wasConnected) this.emit('disconnect');
-      this.scheduleRetry();
+      this.lost(socket);
     };
 
     socket.onerror = () => {
       // Rien à faire : la fermeture suit, et c'est elle qui décide.
     };
+  }
+
+  /**
+   * La connexion est tombée, qu'elle l'ait dit ou non.
+   *
+   * Appelée par `onclose`, et par le battement de cœur quand le serveur s'est
+   * tu trop longtemps : un réseau perdu sans fermeture ne déclenche aucun
+   * `onclose` avant de longues minutes, et le joueur croirait jouer dans le
+   * vide. Une seule fois par socket : la vraie fermeture qui suit une coupure
+   * forcée ne doit rien rejouer.
+   */
+  private lost(socket: SocketLike): void {
+    if (this.socket !== socket) return;
+    this.stopHeartbeat();
+    const wasConnected = this.connected;
+    this.connected = false;
+    this.socket = null;
+    // Ce qui était en vol décrit une réponse qui n'arrivera jamais.
+    this.abortPending('Connexion perdue');
+    if (wasConnected) this.emit('disconnect');
+    this.scheduleRetry();
+  }
+
+  /**
+   * Battement de cœur : un `ping` toutes les `HEARTBEAT_MS`.
+   *
+   * Le `ping` est une demande ordinaire, dont la réponse n'est attendue par
+   * personne : seul compte qu'un cadre revienne. Le nouveau serveur répond
+   * `ok`, l'ancien Worker « Demande inconnue » — dans les deux cas, il vit.
+   */
+  private startHeartbeat(socket: SocketLike): void {
+    this.stopHeartbeat();
+    const beat = (): void => {
+      this.beatTimer = null;
+      if (this.socket !== socket || !this.connected) return;
+      const id = this.nextId;
+      this.nextId += 1;
+      try {
+        socket.send(encodeFrame({ t: 'req', id, e: 'ping', d: {} }));
+      } catch {
+        /* la fermeture suit, elle fera le ménage */
+      }
+      this.beatTimer = this.timers.set(beat, HEARTBEAT_MS);
+    };
+    this.beatTimer = this.timers.set(beat, HEARTBEAT_MS);
+    this.heard(socket);
+  }
+
+  /** Un cadre est arrivé : le serveur vit, le compte à rebours repart. */
+  private heard(socket: SocketLike): void {
+    if (this.silenceTimer !== null) this.timers.clear(this.silenceTimer);
+    this.silenceTimer = this.timers.set(() => {
+      this.silenceTimer = null;
+      if (this.socket !== socket) return;
+      try {
+        socket.close();
+      } catch {
+        /* déjà fermée */
+      }
+      this.lost(socket);
+    }, CLIENT_SILENCE_MS);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.beatTimer !== null) this.timers.clear(this.beatTimer);
+    if (this.silenceTimer !== null) this.timers.clear(this.silenceTimer);
+    this.beatTimer = null;
+    this.silenceTimer = null;
   }
 
   private scheduleRetry(): void {
