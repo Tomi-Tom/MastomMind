@@ -269,8 +269,13 @@ export function roundReason(
     roundWinner: number | null;
   },
   winnerName: string,
+  /** Siège qui a réclamé la manche (`round-over.claimedBy`), s'il y en a un. */
+  claimedBy: number | null = null,
 ): string {
   const winner = game.roundWinner;
+  if (winner !== null && claimedBy === winner) {
+    return `${winnerName} a réclamé la manche : son adversaire ne proposait plus.`;
+  }
   if (winner === null) {
     const nobody = game.crackedIn.every((attempts) => attempts === null);
     return nobody

@@ -29,7 +29,7 @@ import { opponentOf, PACE, type GameView, type RoomView } from '@mastommind/engi
 import { colourLabel, SPRING } from '../anim/tokens.js';
 import { leaveTable, ready, rematch } from '../lib/actions.js';
 import { matchReason, roundReason, seatAccent } from '../lib/duel.js';
-import { nameAtSeat, selectMe } from '../lib/store.js';
+import { nameAtSeat, selectMe, useStore } from '../lib/store.js';
 import { ColourChip } from './ColourChip.js';
 
 export interface RoundOverProps {
@@ -42,6 +42,8 @@ export interface RoundOverProps {
 
 export function RoundOver({ room, game, syncing, playerId }: RoundOverProps) {
   const over = game.phase === 'match-over';
+  const claimed = useStore((state) => state.claimed);
+  const claimedBy = claimed !== null && claimed.round === game.round ? claimed.seat : null;
   const me = selectMe({ room, playerId });
   const isHost = me?.isHost ?? false;
   const winner = over ? game.winner : game.roundWinner;
@@ -54,8 +56,8 @@ export function RoundOver({ room, game, syncing, playerId }: RoundOverProps) {
     winner === null
       ? `Manche ${String(game.round)} nulle`
       : mine
-        ? `Vous prenez la manche ${String(game.round)}`
-        : `${nameAtSeat(room, winner)} prend la manche ${String(game.round)}`;
+        ? `Vous ${claimedBy === winner ? 'réclamez' : 'prenez'} la manche ${String(game.round)}`
+        : `${nameAtSeat(room, winner)} ${claimedBy === winner ? 'réclame' : 'prend'} la manche ${String(game.round)}`;
 
   return (
     <div className="fixed inset-0 z-90 grid place-items-center overflow-auto p-4 pb-20">
@@ -83,7 +85,7 @@ export function RoundOver({ room, game, syncing, playerId }: RoundOverProps) {
             {title}
           </h2>
           <p className="text-sm" style={{ color: 'var(--ink-mid)' }}>
-            {roundReason(game, winner === null ? '' : nameAtSeat(room, winner))}
+            {roundReason(game, winner === null ? '' : nameAtSeat(room, winner), claimedBy)}
           </p>
         </header>
 

@@ -27,6 +27,8 @@ import { colourLabel, prefersReducedMotion, SPRING } from '../anim/tokens.js';
 import { CodeComposer } from '../components/CodeComposer.js';
 import { ColourChip } from '../components/ColourChip.js';
 import { Deadline } from '../components/Deadline.js';
+import { BandeauReclamation } from '../components/Reclamation.js';
+import { useReclamation } from '../lib/reclamation.js';
 import { GuessComposer, GuessGrid } from '../components/GuessGrid.js';
 import { RoundOver } from '../components/RoundOver.js';
 import { Scoreboard } from '../components/Scoreboard.js';
@@ -57,6 +59,8 @@ function DuelSouple({ room }: { room: RoomView }) {
   const compact = useCompact();
   // Plus étroit encore : les deux pistes ne tiennent plus côte à côte.
   const enOnglets = useTabbedTracks();
+  // Réclamer la manche (R73 bis, R81 bis) : avant le retour anticipé, c'est un hook.
+  const reclamation = useReclamation(room, game?.seat ?? 0, clockOffset);
 
   // La table peut être « en partie » une fraction de seconde avant que la vue
   // n'arrive : on ne montre pas une grille vide, on dit qu'on attend.
@@ -144,8 +148,9 @@ function DuelSouple({ room }: { room: RoomView }) {
           />
         </div>
 
-        <div className="shrink-0">
+        <div className="flex shrink-0 flex-col gap-2">
           <TaskStrip task={task} game={game} foeName={foeName} />
+          {!finished && <BandeauReclamation reclamation={reclamation} foeName={foeName} offset={clockOffset} />}
         </div>
 
         <div className="mm-defile min-h-0 flex-1 overflow-y-auto pb-3">
@@ -204,7 +209,7 @@ function DuelSouple({ room }: { room: RoomView }) {
                   durationMs={room.deadlineDurationMs}
                   offset={clockOffset}
                   accent={seatAccent(me)}
-                  label="Votre temps de réflexion"
+                  label={reclamation.etat === 'contre-moi' ? `${foeName} attend votre proposition` : 'Votre temps de réflexion'}
                   compact
                 />
               }

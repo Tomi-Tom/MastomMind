@@ -3,6 +3,7 @@
 import type { JoinResult, RoomOptions } from '@mastommind/engine';
 
 import { forgetToken, loadToken, saveName, saveToken } from './identity.js';
+import { refusReclamation } from './reclamation.js';
 import { goHome, goToTable } from './router.js';
 import { request } from './socket.js';
 import { useStore } from './store.js';
@@ -108,6 +109,22 @@ export const guess = (values: number[]) =>
 export const ready = () => runOnce(() => request<'game:ready', null>('game:ready', {}));
 
 /** Abandon explicite : même effet qu'un délai dépassé (R140). */
+/**
+ * Réclamer la manche à un adversaire qui ne propose plus (R73 bis, R81 bis).
+ * Les refus attendus (trop tôt, plus rien à réclamer, déjà réclamée) sont dits
+ * en clair, sans alarme : ce sont des courses normales avec l'adversaire.
+ */
+export async function claimRound(): Promise<boolean> {
+  try {
+    await request<'game:claim', null>('game:claim', {});
+    return true;
+  } catch (error) {
+    const { message, tone } = refusReclamation(error);
+    useStore.getState().pushNotice(message, tone);
+    return false;
+  }
+}
+
 export const resign = () => run(() => request<'game:resign', null>('game:resign', {}));
 
 export async function leaveTable(): Promise<void> {

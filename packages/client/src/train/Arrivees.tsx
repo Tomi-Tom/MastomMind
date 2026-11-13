@@ -127,10 +127,14 @@ export function Arrivees({ room, game, syncing, playerId, joue, tableau, onFerme
 }
 
 /** Les deux lignes du haut du tableau, selon l'issue et le point de vue. */
-function titres(game: GameView, foeName: string, issue: Issue): [string, string] {
+function titres(game: GameView, foeName: string, issue: Issue, reclamee: boolean): [string, string] {
   const me = game.seat;
   const foe = opponentOf(me);
   const essais = (n: number) => `${String(n)} ESSAI${n > 1 ? 'S' : ''}`;
+  // Manche réclamée (R73 bis, R81 bis) : personne n'a cassé ce code-là, le
+  // contrôleur a sifflé la fin.
+  if (reclamee && issue === 'victoire') return ['VOIE LIBRE', 'MANCHE RÉCLAMÉE'];
+  if (reclamee && issue === 'defaite') return ['VOIE BARRÉE', 'MANCHE RÉCLAMÉE'];
   if (issue === 'victoire') {
     const n = game.crackedIn[me] ?? null;
     return n === null ? ['VOIE LIBRE', 'MANCHE GAGNÉE'] : ['CODE CASSÉ', `EN ${essais(n)}, VOIE LIBRE`];
@@ -159,8 +163,10 @@ function TableauManche({
   const me = game.seat;
   const foe = opponentOf(me);
   const foeName = nameAtSeat(room, foe);
-  const [haut, bas] = titres(game, foeName, issue);
   const gagnant = game.roundWinner;
+  const claimed = useStore((state) => state.claimed);
+  const claimedBy = claimed !== null && claimed.round === game.round ? claimed.seat : null;
+  const [haut, bas] = titres(game, foeName, issue, claimedBy !== null && claimedBy === gagnant);
   const leSien = game.codes[foe] ?? null;
   const leMien = game.codes[me] ?? null;
   const bouton = useRef<HTMLButtonElement>(null);
@@ -198,7 +204,7 @@ function TableauManche({
             : `${foeName} l’a trouvé en ${String(game.crackedIn[foe])} essai${(game.crackedIn[foe] ?? 0) > 1 ? 's' : ''}`}
         </span>
       </p>
-      <p className="grand-phrase">{roundReason(game, gagnant === null ? '' : nameAtSeat(room, gagnant))}</p>
+      <p className="grand-phrase">{roundReason(game, gagnant === null ? '' : nameAtSeat(room, gagnant), claimedBy)}</p>
       <div className="grand-bas">
         <button
           ref={bouton}

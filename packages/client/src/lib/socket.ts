@@ -147,8 +147,15 @@ export function request<E extends keyof Events, T>(
     ) => void;
     emit(event, payload, (result) => {
       clearTimeout(timer);
-      if (result.ok) resolve(result.data);
-      else reject(new Error(result.error));
+      if (result.ok) {
+        resolve(result.data);
+        return;
+      }
+      // Le code machine du refus (R120) voyage avec l'erreur, comme sur le
+      // canal natif : « trop tôt » ne se dit pas comme « déjà réclamée ».
+      const error: Error & { code?: string } = new Error(result.error);
+      if (result.code !== undefined) error.code = result.code;
+      reject(error);
     });
   });
 }
