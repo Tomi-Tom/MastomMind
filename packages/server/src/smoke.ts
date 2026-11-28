@@ -2,7 +2,7 @@
  * Scénario de bout en bout, en réseau réel.
  *
  * Le script monte le vrai serveur, ouvre un port éphémère, et y branche de
- * vrais clients Socket.IO qui jouent des matchs complets. Rien n'est simulé :
+ * vrais clients du canal natif qui jouent des matchs complets. Rien n'est simulé :
  * même montage HTTP, même canal, mêmes accusés de réception, mêmes vues par
  * joueur qu'en production.
  *
@@ -24,22 +24,23 @@
 
 import type { AddressInfo } from 'node:net';
 
-import { io, type Socket } from 'socket.io-client';
+import { WebSocket } from 'ws';
 
 import {
+  Channel,
+  CHANNEL_PATH,
   chooseAction,
   createSeededRng,
-  type Ack,
   type BotMemory,
   type ClientToServerEvents,
   type GameView,
   type JoinResult,
   type RoomOptions,
-  type ServerToClientEvents,
+  type SocketLike,
   type SyncPayload,
 } from '@mastommind/engine';
 
-import { createMastomMindServer, SOCKET_PATH } from './app.js';
+import { createMastomMindServer } from './app.js';
 
 // Le robot du serveur réfléchit pour le confort des joueurs ; en CI, ce confort
 // est du temps mort. Posé avant tout appel, la valeur est lue à chaque décision.
@@ -48,11 +49,9 @@ process.env.MASTOMMIND_BOT_DELAY_MS ??= '1';
 /** Budget d'un match. Largement au-dessus de ce qui s'observe. */
 const BUDGET_MS = 60_000;
 
-type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
-
 interface Player {
   name: string;
-  socket: Client;
+  socket: Channel;
   seat: number;
   last: SyncPayload | null;
   memory: BotMemory | undefined;
@@ -62,32 +61,45 @@ interface Player {
   guarded: number;
 }
 
-function emit<E extends keyof ClientToServerEvents, T>(
-  socket: Client,
+/** Une demande, et son refus rendu lisible : le code machine suit le message. */
+async function emit<E extends keyof ClientToServerEvents, T>(
+  socket: Channel,
   event: E,
   payload: Parameters<ClientToServerEvents[E]>[0],
 ): Promise<T> {
-  return new Promise((resolve, reject) => {
-    (socket.emit as (name: E, data: unknown, ack: (result: Ack<T>) => void) => void)(
-      event,
-      payload,
-      (result) => {
-        if (result.ok) resolve(result.data);
-        else reject(new Error(`${result.error}${result.code ? ` [${result.code}]` : ''}`));
-      },
-    );
-  });
+  try {
+    return await socket.request<T>(event, payload);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const code = (error as { code?: string }).code;
+    throw new Error(`${message}${code ? ` [${code}]` : ''}`);
+  }
 }
 
-function connect(url: string): Promise<Client> {
-  const socket: Client = io(url, {
-    path: SOCKET_PATH,
-    addTrailingSlash: false,
-    transports: ['websocket'],
-  });
-  return new Promise((resolve, reject) => {
-    socket.once('connect', () => resolve(socket));
-    socket.once('connect_error', reject);
+/** Le `WebSocket` de Node, présenté comme le canal l'attend. */
+function adapt(url: string): SocketLike {
+  const socket = new WebSocket(url);
+  const like: SocketLike = {
+    send: (data) => socket.send(data),
+    close: () => socket.close(),
+    onopen: null,
+    onclose: null,
+    onmessage: null,
+    onerror: null,
+  };
+  socket.onopen = () => like.onopen?.();
+  socket.onclose = () => like.onclose?.();
+  socket.onerror = () => like.onerror?.();
+  socket.onmessage = (event: { data: unknown }) => {
+    like.onmessage?.({ data: String(event.data) });
+  };
+  return like;
+}
+
+function connect(url: string): Promise<Channel> {
+  const socket = new Channel(() => adapt(url));
+  return new Promise((resolve) => {
+    socket.on('connect', () => resolve(socket));
   });
 }
 
@@ -130,8 +142,8 @@ async function main(): Promise<void> {
   });
   const address = server.address() as AddressInfo | null;
   if (!address) throw new Error('le serveur n’écoute nulle part');
-  const url = `http://127.0.0.1:${String(address.port)}`;
-  console.log(`Serveur d'essai sur ${url}${SOCKET_PATH}`);
+  const url = `ws://127.0.0.1:${String(address.port)}${CHANNEL_PATH}`;
+  console.log(`Serveur d'essai sur ${url}`);
 
   const players: Player[] = [];
   let failure: Error | null = null;
@@ -319,7 +331,7 @@ async function main(): Promise<void> {
   // le scénario ait vraiment traversé des états sous secret.
   if (guarded < 25) throw new Error('Trop peu de charges utiles vérifiées : contrôle sans valeur');
 
-  for (const player of [...players, solo]) player.socket.close();
+  for (const player of [...players, solo]) player.socket.disconnect();
   server.close();
   console.log('Tout est vert.');
 }

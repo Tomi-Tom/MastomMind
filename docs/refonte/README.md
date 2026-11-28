@@ -303,9 +303,11 @@ client est à jour, le salon ne l'est pas.
    côté serveur depuis le 8 septembre n'est en ligne. `npm run deploy -w
    @mastommind/worker` (wrangler, identifiants Cloudflare de Tom). Puis
    reprendre la mesure ci-dessus : en phase `guessing`, `deadlineDurationMs`
-   doit valoir `null`. Deux questions pour Tom, qui ne se devinent pas : faut-il
-   accrocher ce déploiement à un CI pour qu'il suive `main`, ou revenir à
-   `api/socket` (aujourd'hui en 404) et retirer `VITE_CHANNEL_URL` ?
+   doit valoir `null`. Fait depuis ; et le 28 novembre, `api/socket` et
+   Socket.IO ont été retirés : le seul chemin réseau est le canal natif — le
+   Worker en production (`VITE_CHANNEL_URL` posée dans `vercel.json`), le
+   serveur Node local sur `ws` en développement (`npm run dev`, Vite relaie
+   `/ws` jusqu'au port 3003).
 2. La suite du plan est la **partie 5 C, tâche 23** : les huit gestes
    signature, un par tâche, chacun avec son bruitage.
 3. **Le trou du plan, à combler avant la tâche 23** — la tâche 23 écrit dans

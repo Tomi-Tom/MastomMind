@@ -74,7 +74,6 @@ async function main(): Promise<void> {
   if (external !== undefined && external.length > 0) {
     url = external;
   } else {
-    process.env.MASTOMMIND_NATIVE_CHANNEL = '1';
     server = createMastomMindServer();
     await new Promise<void>((resolve) => server?.listen(0, resolve));
     const address = server.address();

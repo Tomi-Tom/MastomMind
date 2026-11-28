@@ -1,41 +1,48 @@
 /**
  * Le câblage du jeu, indépendant du transport.
  *
- * Le même code sert Socket.IO et le canal natif : ce qui suit ne connaît de son
- * serveur que trois gestes — écouter les connexions, écouter un évènement,
- * émettre vers une cible précise. C'est ce qui permet de déplacer le salon dans
- * un Durable Object, où aucune connexion n'est bornée dans le temps, sans
- * réécrire un seul aiguillage.
+ * Le même code sert le serveur Node de développement et le Durable Object : ce
+ * qui suit ne connaît de son serveur que trois gestes — écouter les connexions,
+ * écouter un évènement, émettre vers une cible précise.
  *
  * Ce fichier ne connaît aucune règle du jeu et ne touche jamais au
  * `GameState` : il traduit des messages en appels au `RoomManager`, et des
  * erreurs métier en accusés de réception. **Tout ce qui sort vers un client
- * passe par `RoomManager.broadcast`**, donc par `viewFor` (R100, D15) — et le
- * changement de transport n'ouvre aucun second chemin de sortie. C'est la seule
- * propriété qui compte vraiment ici : un code secret qui partirait dans une
- * trame serait bien pire que la coupure qu'on corrige.
+ * passe par `RoomManager.broadcast`**, donc par `viewFor` (R100, D15), sans
+ * second chemin de sortie. C'est la seule propriété qui compte vraiment ici :
+ * un code secret qui partirait dans une trame serait la pire des fautes.
  *
  * Noter que l'émetteur vise toujours `io.to(socketId)`, jamais une salle : à
  * MastomMind, **chaque siège reçoit sa propre vue**, et une diffusion à la
  * table entière serait exactement la fuite qu'on interdit.
  */
 
-import type { Server as IOServer } from 'socket.io';
-
 import type { Ack, ClientToServerEvents, ServerToClientEvents } from '@mastommind/engine';
 
 import { RoomError, RoomManager, type RoomStore } from './rooms.js';
 
+/** Une connexion, telle que ce câblage la voit. */
+export interface WiredSocket {
+  id: string;
+  handshake: { address: string; headers: Record<string, unknown> };
+  on<E extends keyof ClientToServerEvents>(event: E, handler: ClientToServerEvents[E]): void;
+  on(event: 'disconnect', handler: () => void): void;
+}
+
 /**
- * Le serveur, tel que ce câblage le voit.
- *
- * On garde les types de Socket.IO, en **import de type seulement** : ils sont
- * effacés à la compilation, donc rien du paquet `socket.io` n'atteint le
- * Worker, et le corps du câblage conserve exactement le typage qu'il avait. La
- * façade posée sur le canal natif se présente sous ce type par un cast — elle
- * en implémente la petite part réellement utilisée.
+ * Le serveur, tel que ce câblage le voit : la petite part que la façade
+ * `ChannelIO` implémente. Elle se présente sous ce type par un cast, ses
+ * gestionnaires n'étant pas typés évènement par évènement.
  */
-export type MinimalIO = IOServer<ClientToServerEvents, ServerToClientEvents>;
+export interface MinimalIO {
+  on(event: 'connection', handler: (socket: WiredSocket) => void): void;
+  to(target: string): {
+    emit<E extends keyof ServerToClientEvents>(
+      event: E,
+      ...payload: Parameters<ServerToClientEvents[E]>
+    ): void;
+  };
+}
 
 /** Ce que le câblage rend à qui l'a monté. */
 export interface Wired {

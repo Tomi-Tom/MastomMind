@@ -1,10 +1,8 @@
 /**
  * Le canal temps réel, côté client.
  *
- * Reprend ce que Socket.IO rendait invisible : corréler une réponse à sa
- * demande, prévenir qui écoute, et se rouvrir tout seul après une coupure. Le
- * WebSocket natif, lui, existe partout — y compris là où aucune durée maximale
- * n'est imposée à une connexion, ce qui est toute la raison d'être du chantier.
+ * Corréler une réponse à sa demande, prévenir qui écoute, et se rouvrir tout
+ * seul après une coupure, sur un WebSocket natif.
  *
  * La fabrique de socket et l'horloge sont injectées : le canal se teste ainsi
  * entièrement sans réseau, et ne dépend d'aucun hôte — ni DOM, ni Node, ni
@@ -63,8 +61,7 @@ export interface SocketLike {
  * Ce que le canal sait émettre vers l'application.
  *
  * Les deux messages du contrat, plus les deux états de la connexion : c'est
- * exactement la surface que `App.tsx` écoutait sur Socket.IO, et c'est ce qui
- * permet de basculer sans toucher un écran.
+ * toute la surface qu'écoute `App.tsx`.
  */
 export interface ChannelEvents {
   connect: () => void;
@@ -169,8 +166,8 @@ export class Channel {
   /**
    * Coupe volontairement, sans rouvrir toute seule.
    *
-   * Reprend la sémantique de Socket.IO : après `disconnect`, plus aucune
-   * tentative tant qu'on n'a pas rappelé `connect`.
+   * Après `disconnect`, plus aucune tentative tant qu'on n'a pas rappelé
+   * `connect`.
    */
   disconnect(): void {
     this.stopped = true;
