@@ -1,13 +1,10 @@
 /**
  * Le cadrage des messages du canal temps réel.
  *
- * Socket.IO apportait ce cadrage sans qu'on ait à y penser : un nom
- * d'évènement, une charge utile, et un accusé de réception corrélé à la
- * demande. Il ne tourne pas dans un Worker — et c'est la seule chose qui
- * retenait le salon dans une invocation de fonction, où une connexion est
- * plafonnée à 300 s. Le WebSocket natif, lui, existe dans tous les
- * hébergements envisageables. Ce fichier est le strict nécessaire pour s'en
- * passer.
+ * Un nom d'évènement, une charge utile, et un accusé de réception corrélé à
+ * la demande, sur un WebSocket nu : celui du Durable Object en production,
+ * celui du paquet `ws` en développement. Ce fichier en est le strict
+ * nécessaire.
  *
  * Trois cadres suffisent à toute la conversation :
  *
@@ -27,8 +24,7 @@
  * Ce cadrage ne décide de rien sur le contenu : il transporte ce que le serveur
  * lui donne. La garantie qui compte pour MastomMind — qu'un code secret ne part
  * jamais vers celui qui doit le deviner (R98, R100) — reste entièrement du
- * ressort de `viewFor` et de `RoomManager.broadcast`, et l'ajout d'un transport
- * ne doit surtout pas ouvrir un second chemin de sortie.
+ * ressort de `viewFor` et de `RoomManager.broadcast`.
  */
 
 import type { Ack } from './protocol.js';
@@ -70,8 +66,7 @@ export type ServerFrame = AckFrame | EventFrame;
 /**
  * Taille maximale d'un message, en octets.
  *
- * Reprend la limite que Socket.IO appliquait déjà (`maxHttpBufferSize`, voir
- * `app.ts`). Un cadre plus gros est rejeté **avant analyse** : refuser après
+ * Un cadre plus gros est rejeté **avant analyse** : refuser après
  * avoir parcouru dix mégaoctets de JSON, c'est offrir la dépense à l'attaquant.
  * Aucun message légitime de MastomMind ne dépasse quelques centaines d'octets.
  */

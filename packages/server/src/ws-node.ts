@@ -1,11 +1,8 @@
 /**
- * Le canal natif, monté sur un serveur HTTP Node.
+ * Le canal natif, monté sur un serveur HTTP Node (paquet `ws`).
  *
- * Implémentation « ici et maintenant » du transport : elle sert à l'éprouver
- * contre le serveur existant, sans rien déployer et sans retirer Socket.IO, qui
- * continue de tourner à côté. Le jour où le salon déménage définitivement dans
- * un Worker, seul ce fichier est remplacé — la façade et le canal client ne
- * bougent pas.
+ * C'est la contrepartie locale du `WebSocketPair` du Worker : la façade et le
+ * canal client sont les mêmes des deux côtés, seul ce branchement diffère.
  */
 
 import type { Server as HttpServer } from 'node:http';
@@ -31,10 +28,9 @@ function originOf(headers: Record<string, unknown>, fallback: string): string {
 /**
  * Ouvre le canal natif sur le serveur donné.
  *
- * `noServer` plutôt qu'un port à soi : Socket.IO occupe déjà le même serveur
- * HTTP, et deux écouteurs sur la même bascule de protocole se marcheraient
- * dessus. On n'accepte donc la bascule que sur notre chemin — celui de
- * `CHANNEL_PATH`, qui ne se configure pas.
+ * `noServer` plutôt qu'un port à soi : le même serveur HTTP répond à `/health`.
+ * On n'accepte la bascule que sur notre chemin — celui de `CHANNEL_PATH`, qui
+ * ne se configure pas.
  */
 export function mountChannel(
   httpServer: HttpServer,
@@ -50,9 +46,10 @@ export function mountChannel(
 
   httpServer.on('upgrade', (request, socket, head) => {
     const url = request.url ?? '';
-    // Ne rien répondre aux autres chemins : Socket.IO écoute le sien, et une
-    // réponse de notre part le priverait de sa connexion.
-    if (!url.startsWith(CHANNEL_PATH)) return;
+    if (!url.startsWith(CHANNEL_PATH)) {
+      socket.destroy();
+      return;
+    }
     wss.handleUpgrade(request, socket, head, (client) => {
       const headers = request.headers as unknown as Record<string, unknown>;
       attach(io, client, originOf(headers, request.socket.remoteAddress ?? ''), headers);

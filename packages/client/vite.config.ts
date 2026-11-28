@@ -19,9 +19,10 @@ export default defineConfig({
     // ouvrir la table depuis un téléphone du même réseau.
     host: true,
     port: 5175,
+    // Le canal natif est relayé jusqu'au salon local (`npm run dev`, port 3003).
     proxy: {
-      '/socket.io': {
-        target: 'http://localhost:3003',
+      '/ws': {
+        target: 'ws://localhost:3003',
         ws: true,
       },
     },

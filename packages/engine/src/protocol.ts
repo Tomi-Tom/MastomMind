@@ -9,7 +9,7 @@
  * Ce fichier vit dans le moteur plutôt que dans le serveur pour une raison
  * simple : le client en a besoin autant que lui, et c'est le seul paquet que
  * les deux partagent déjà. Le chemin du canal existe ainsi en un exemplaire
- * unique, et rien ne peut diverger entre `vercel.json`, `api/socket.ts` et le
+ * unique, et rien ne peut diverger entre le Worker, le serveur local et le
  * proxy de développement.
  *
  * Règle absolue de ce contrat : **aucun message ne transporte l'état brut**.
@@ -22,49 +22,16 @@ import type { GameEvent, RoomOptions } from './types.js';
 import type { GameView } from './views.js';
 
 /**
- * Chemin du canal Socket.IO en hébergement classique.
- *
- * Valeur par défaut de Socket.IO : le client n'a rien à configurer, et le proxy
- * de développement de Vite la reprend telle quelle.
- */
-export const SOCKET_PATH_STANDALONE = '/socket.io';
-
-/**
- * Chemin du canal en hébergement par fonctions (Vercel).
- *
- * La plateforme ne route vers la fonction que les requêtes adressées à sa
- * propre route : le canal doit vivre dessous, sinon rien n'arrive. La valeur
- * est imposée par l'emplacement du fichier `api/socket.ts`.
- */
-export const SOCKET_PATH_FUNCTIONS = '/api/socket';
-
-/**
  * Chemin du canal WebSocket natif.
  *
  * **Constante, et rien d'autre.** Elle ne se déduit d'aucune variable
  * d'environnement, et aucune configuration d'hébergement ne peut la remplacer :
  * un jeu voisin s'est déjà fait écraser ce chemin par une variable de
- * `vercel.json`, et la production est tombée. La règle qui en sort : **une
- * adresse séparée signifie canal natif, et son chemin est le sien**. Le client
- * ne configure que l'*adresse* (`VITE_CHANNEL_URL`) ; le chemin vient d'ici,
- * des deux côtés, en un seul exemplaire.
- *
- * Distinct de celui de Socket.IO pour que les deux transports cohabitent le
- * temps de la bascule, sur le même serveur HTTP en développement.
+ * `vercel.json`, et la production est tombée. Le client ne configure que
+ * l'*adresse* (`VITE_CHANNEL_URL`) ; le chemin vient d'ici, des deux côtés, en
+ * un seul exemplaire.
  */
 export const CHANNEL_PATH = '/ws';
-
-/**
- * Chemin effectif du canal Socket.IO, déduit de l'environnement.
- *
- * On passe l'environnement en argument plutôt que de lire `process.env` : la
- * fonction reste utilisable depuis un bundle client, et testable sans toucher
- * aux variables du processus. Ne concerne **que** Socket.IO : `CHANNEL_PATH`
- * n'est pas négociable.
- */
-export function socketPathFor(env: { VERCEL?: string | undefined }): string {
-  return env.VERCEL ? SOCKET_PATH_FUNCTIONS : SOCKET_PATH_STANDALONE;
-}
 
 /** Une table compte exactement deux places (R1, D1). */
 export const MIN_PLAYERS = 2;

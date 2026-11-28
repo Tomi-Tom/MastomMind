@@ -1,8 +1,7 @@
 /**
  * Le canal côté client : corréler les accusés, survivre aux coupures.
  *
- * C'est la pièce que Socket.IO fournissait et qu'il faut désormais tenir
- * soi-même. Trois comportements comptent plus que les autres :
+ * Trois comportements comptent plus que les autres :
  *
  * - **une demande obtient sa réponse, et pas celle du voisin** — deux clics
  *   rapprochés ne doivent jamais voir leurs accusés échangés, sans quoi une
