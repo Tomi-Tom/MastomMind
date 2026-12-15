@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mastommind-salon",
   "main": "src/index.ts",
+  // Les pages admises à ouvrir le canal (voir src/porte.ts). Une demande sans
+  // en-tête Origin passe toujours : ce filtre écarte les pages tierces.
+  "vars": { "ORIGINES": "https://mastommind.tombp.fr,https://mastommind.vercel.app,http://localhost:5175" },
   "compatibility_date": "2026-08-01",
   // `node:crypto` est utilisé par la façade et par le gestionnaire de tables
   // (identifiants et jetons de reconnexion) : sans ce drapeau, l'objet ne
