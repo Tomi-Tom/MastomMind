@@ -84,6 +84,12 @@ volontairement son temps pour répondre.
 
 ## L'univers et le téléphone
 
+**Le téléphone a ses propres écrans**, dans `packages/client/src/poche/` (et `../lib/telephone.ts` pour savoir si l'on est sur un téléphone).
+L'ordinateur et la tablette gardent les leurs.
+
+**Un seul téléphone** : `packages/client/src/lib/local.ts` fait jouer à deux dans la page, sans serveur ni réseau, et
+reprend la partie après un rechargement. Adresse directe : `#/local`.
+
 « Le Train de nuit » : le hall d'une gare, puis un wagon-restaurant au couchant ; les résultats
 s'affichent sur un tableau des arrivées. Polices Antonio, Encode Sans Semi Condensed et Courier Prime.
 
