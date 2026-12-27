@@ -1,0 +1,76 @@
+# Les vérifications tournent ici, sur les machines de GitHub, jamais sur le PC
+# de Tom : règles, types et construction d'abord, puis le jeu ouvert dans un
+# vrai navigateur, muet, avec ses captures à télécharger.
+name: Vérifier
+
+on:
+  push:
+    branches: [mobile, pc]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Construction
+        if: ${{ !cancelled() }}
+        run: npm run build
+
+  # Une ligne de verifs/plan.txt = une machine : toutes avancent en même temps.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      lignes: ${{ steps.lire.outputs.lignes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: lire
+        run: echo "lignes=$(grep -vE '^\s*(#|$)' verifs/plan.txt | tr -d '\r' | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  ecrans:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ligne: ${{ fromJSON(needs.plan.outputs.lignes) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-audit --no-fund
+        working-directory: verifs
+      - name: Ouvrir le jeu et jouer
+        env:
+          LIGNE: ${{ matrix.ligne }}
+        run: bash verifs/jouer.sh "$LIGNE"
+      - name: Nom de l'archive
+        if: ${{ !cancelled() }}
+        id: nom
+        env:
+          LIGNE: ${{ matrix.ligne }}
+        run: echo "nom=$(echo "$LIGNE" | tr -cs 'A-Za-z0-9\n' '-' | cut -c1-60)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ecrans-${{ steps.nom.outputs.nom }}
+          path: verifs/captures
+          retention-days: 7

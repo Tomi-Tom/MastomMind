@@ -1,0 +1,12 @@
+# Une ligne = un script joué sur sa propre machine GitHub.
+mastommind/vues.mjs abc
+mastommind/vues.mjs de
+mastommind/ligne.mjs
+mastommind/local.mjs a tour
+mastommind/local.mjs c simultane
+mastommind/options.mjs abcde
+mastommind/lecture.mjs tel a,b,c
+mastommind/lecture.mjs telbis d,e
+mastommind/lecture.mjs tablette tab,tabc
+mastommind/lecture.mjs pc pc,pcp
+mastommind/lecture.mjs grand pcg,petitpc
