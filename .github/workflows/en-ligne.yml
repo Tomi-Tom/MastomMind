@@ -24,7 +24,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in $(seq 1 50); do
-            ETAT=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" -q '[.statuses[]|select(.context|test("Vercel"))][0].state // "attente"')
+            # La publication « Production » de cette version, pas l'aperçu de la branche mobile.
+            ID=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$GITHUB_SHA&environment=Production" -q '.[0].id // empty')
+            ETAT=attente; [ -n "$ID" ] && ETAT=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$ID/statuses" -q '.[0].state // "attente"')
             echo "$ETAT"; [ "$ETAT" = success ] && exit 0
             case "$ETAT" in failure|error) exit 1;; esac
             sleep 10
