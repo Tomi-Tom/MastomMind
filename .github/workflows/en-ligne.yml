@@ -1,0 +1,42 @@
+# Après une publication : attend que Vercel ait fini, puis ouvre la vraie
+# adresse sur un téléphone et un ordinateur, depuis les machines de GitHub.
+name: En ligne
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  statuses: read
+  deployments: read
+
+jobs:
+  ouvrir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Attendre Vercel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 50); do
+            ETAT=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" -q '[.statuses[]|select(.context|test("Vercel"))][0].state // "attente"')
+            echo "$ETAT"; [ "$ETAT" = success ] && exit 0
+            case "$ETAT" in failure|error) exit 1;; esac
+            sleep 10
+          done; echo "Vercel n'a rien dit"; exit 1
+      - run: npm install --no-audit --no-fund
+        working-directory: verifs
+      - run: sleep 15 && source ports.env && node en-ligne.mjs "https://$ADRESSE/"
+        shell: bash
+        working-directory: verifs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: en-ligne
+          path: verifs/captures
+          retention-days: 7
