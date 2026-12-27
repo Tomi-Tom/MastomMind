@@ -43,11 +43,15 @@ import { ColourChip, ColourPalette } from '../components/ColourChip.js';
 import { addBot, chooseSeat, leaveTable, removeBot, setBotLevel, startGame, updateOptions } from '../lib/actions.js';
 import { invitationLink } from '../lib/router.js';
 import { selectMe, useStore } from '../lib/store.js';
+import { useTelephone } from '../lib/telephone.js';
+import { SalonPoche } from '../poche/SalonPoche.js';
 import { useTrain } from '../train/geometrie.js';
 import { SalonTrain } from '../train/SalonTrain.js';
 
 export function Lobby({ room }: { room: RoomView }) {
   const train = useTrain();
+  const telephone = useTelephone();
+  if (telephone) return <SalonPoche room={room} />;
   if (train) return <SalonTrain room={room} />;
   return <LobbySouple room={room} />;
 }

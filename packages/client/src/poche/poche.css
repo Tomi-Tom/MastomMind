@@ -1,0 +1,1789 @@
+/**
+ * Le Train tenu dans la main.
+ *
+ * Tous les écrans du téléphone. Un seul principe de mise en page : en haut ce
+ * qu'on lit, en bas ce qu'on touche, et rien qui défile pendant qu'on joue.
+ * Les matières sont celles du Train (bakélite, carton, tôle orange, émail) ;
+ * seules les proportions changent.
+ */
+
+[data-poche][data-app-shell] {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #1b222b;
+}
+
+[data-poche] > [data-app-screen] {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Les annonces passent sous les étiquettes, sans rien pousser ni rien capter. */
+[data-poche] > [data-app-bande] {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(env(safe-area-inset-top) + 58px);
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+[data-poche] > [data-app-bande] [role='status'] {
+  font: 600 15px / 1.25 var(--f-texte);
+  text-align: center;
+}
+
+[data-poche] > [data-app-bande] [role='status'] > span {
+  font: inherit;
+}
+
+html[data-arrivees] [data-poche] > [data-app-bande],
+[data-poche]:has(.pk-passage) > [data-app-bande] {
+  visibility: hidden;
+}
+
+/* La coupure prend sa propre ligne : elle ne cache ni le score ni le menu. */
+[data-poche] > [data-app-liaison] {
+  position: static;
+  order: -1;
+  padding: calc(env(safe-area-inset-top) + 7px) 12px 7px;
+  font: 700 15px / 1.2 var(--f-texte);
+}
+
+.pk {
+  --bord: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  font-family: var(--f-texte);
+  color: var(--tr-lettre);
+}
+
+.pk button {
+  -webkit-touch-callout: none;
+}
+
+.pk-enseigne {
+  --vw: min(var(--max), calc((min(100vw, 560px) - 48px) / var(--lettres) - 2px));
+  --vh: calc(var(--vw) * 1.5);
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Les commandes                                                       */
+/* ------------------------------------------------------------------ */
+
+.pk-composteur {
+  min-height: 54px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #5b5450;
+  color: #e6dccd;
+  font: 700 20px / 1.1 var(--f-texte);
+  touch-action: manipulation;
+}
+
+.pk-composteur.est-pret {
+  background: linear-gradient(180deg, #c9500f, #a83f0b);
+  color: #fff6ea;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.25),
+    0 4px 0 #6d2908;
+}
+
+.pk-composteur.est-pret:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #6d2908;
+}
+
+.pk-composteur.est-pret:disabled {
+  opacity: 0.6;
+}
+
+.pk-outil {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #fbf6ea;
+  box-shadow:
+    inset 0 0 0 1px #cbbca2,
+    0 3px 0 #b7a68a;
+  color: #2b241a;
+  font: 600 16px / 1.1 var(--f-texte);
+  touch-action: manipulation;
+}
+
+.pk-outil:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 1px #cbbca2;
+}
+
+.pk-outil:disabled {
+  background: #ddd0b9;
+  box-shadow: inset 0 0 0 1px #c5b598;
+  color: #6b5d49;
+}
+
+/* La fente : la tôle orange du composteur, et la phrase du moment. */
+.pk-fente {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 3px var(--bord) 9px;
+  background: linear-gradient(180deg, #a83f0b, #963607);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2);
+  color: #fff6ea;
+}
+
+.pk-fente p {
+  margin: 0;
+  font: 600 16px / 1.2 var(--f-texte);
+  text-align: center;
+}
+
+.pk-fente::after {
+  content: '';
+  position: absolute;
+  inset: auto 22px 0;
+  height: 6px;
+  border-radius: 3px 3px 0 0;
+  background: #1d140e;
+}
+
+.pk-fente.est-prete p span {
+  display: inline-block;
+  animation: pk-monte 1.1s ease-in-out infinite;
+}
+
+@keyframes pk-monte {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Le billet glisse derrière la tôle : on ne le coupe qu'en haut. */
+.pk-glissiere {
+  position: relative;
+  z-index: 2;
+  clip-path: inset(0 -40px -400px -40px);
+}
+
+.pk-billet {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 2.6vw, 14px);
+  margin: 0 auto;
+  padding: 9px 12px 8px;
+  width: fit-content;
+  min-width: 72%;
+  border-radius: 0 0 8px 8px;
+  background: var(--tx-carton, none), #e9dcbc;
+  box-shadow:
+    0 6px 10px -4px rgb(40 20 10 / 0.6),
+    inset 0 -1px 0 rgb(43 36 26 / 0.25);
+  touch-action: none;
+  transition:
+    transform 0.22s cubic-bezier(0.3, 1.3, 0.5, 1),
+    opacity 0.2s;
+}
+
+.pk-billet.est-parti {
+  transform: translateY(-110%);
+  opacity: 0;
+  transition:
+    transform 0.24s cubic-bezier(0.5, 0, 0.8, 0.4),
+    opacity 0.08s 0.2s;
+}
+
+.pk-billet.est-inactif {
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------ */
+/* Le poste du pouce                                                   */
+/* ------------------------------------------------------------------ */
+
+.pk-dock,
+.pk-guichet {
+  flex: none;
+  position: relative;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #e2c8a6, #cfb79f);
+}
+
+.pk-mains {
+  touch-action: none;
+}
+
+.pk-place {
+  --cote: min(56px, calc((min(100vw, 560px) - 44px - var(--cols) * 6px) / var(--cols)));
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cote);
+  height: max(48px, var(--cote));
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: radial-gradient(circle, #4a3524 0 calc(var(--cote) * 0.38), rgb(43 36 26 / 0.35) calc(var(--cote) * 0.38 + 1px) calc(var(--cote) * 0.38 + 2px), transparent calc(var(--cote) * 0.38 + 3px));
+  --tr: calc(var(--cote) * 0.88);
+}
+
+.pk-place.est-visee {
+  box-shadow: inset 0 0 0 3px #a83f0b;
+}
+
+.pk-place.est-cible {
+  background-color: rgb(168 63 11 / 0.25);
+  box-shadow: inset 0 0 0 4px #a83f0b;
+}
+
+.pk-place.est-en-vol .fiche {
+  opacity: 0.25;
+}
+
+.pk-billet.est-engage {
+  filter: brightness(1.06);
+}
+
+.pk-reserve {
+  --pas: var(--n-colonnes, 6);
+  display: grid;
+  grid-template-columns: repeat(var(--pas), minmax(44px, 1fr));
+  justify-content: center;
+  padding: 8px calc(var(--bord) - 6px) 4px;
+}
+
+.pk-reserve[data-n='4'] {
+  --n-colonnes: 4;
+}
+.pk-reserve[data-n='5'] {
+  --n-colonnes: 5;
+}
+.pk-reserve[data-n='7'] {
+  --n-colonnes: 7;
+}
+.pk-reserve[data-n='8'] {
+  --n-colonnes: 8;
+}
+
+.pk-choix {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #2b241a;
+  font: 600 14px / 1.1 var(--f-texte);
+  --tr: min(48px, calc((min(100vw, 560px) - 20px) / var(--pas) - 5px));
+}
+
+.pk-choix:active:not(:disabled) .fiche {
+  transform: scale(0.9);
+}
+
+.pk-choix.est-prise {
+  box-shadow: inset 0 0 0 3px #a83f0b;
+}
+
+.pk-choix.est-posee .fiche {
+  opacity: 0.45;
+}
+
+.pk-choix:disabled {
+  opacity: 0.55;
+}
+
+.pk-actions {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px;
+  padding: 4px var(--bord) 4px;
+}
+
+.pk-actions .pk-outil {
+  min-height: 54px;
+}
+
+.pk-en-main {
+  --tr: 60px;
+  position: fixed;
+  left: -30px;
+  top: -30px;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.pk-en-main .fiche {
+  box-shadow:
+    inset 0 -3px 4px rgb(0 0 0 / 0.35),
+    inset 0 2px 2px rgb(255 255 255 / 0.35),
+    0 16px 14px -4px rgb(20 8 4 / 0.6);
+}
+
+/* ------------------------------------------------------------------ */
+/* La table                                                            */
+/* ------------------------------------------------------------------ */
+
+.pk-table {
+  background: #2a2420;
+}
+
+.pk-tete {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 6px) var(--bord) 6px;
+}
+
+.pk-etiquettes {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.pk .carnet .plaque {
+  height: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+.pk .carnet-plaques {
+  height: 100%;
+}
+
+.pk-etiquette {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #3c342e;
+  color: #e6dccd;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.pk-etiquette[aria-selected='true'] {
+  background: var(--tx-carton, none), #e9dcbc;
+  color: #2b241a;
+}
+
+.pk-etiquette.a-la-main {
+  box-shadow: 0 3px 0 var(--tr-composteur);
+}
+
+.pk-etiquette.est-frappee {
+  animation: pk-frappe 0.7s ease-out;
+}
+
+@keyframes pk-frappe {
+  20% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 3px var(--tr-soleil);
+  }
+}
+
+.pk-etiquette-nom,
+.pk-etiquette-essais {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.pk-etiquette-nom b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 16px / 1.15 var(--f-texte);
+}
+
+.pk-manches {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.pk-manches i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.pk-manches i.est-prise {
+  background: currentColor;
+}
+
+.pk-etiquette-essais {
+  font: 600 14px / 1 var(--f-texte);
+  font-variant-numeric: tabular-nums;
+}
+
+.pk .compte b {
+  width: 17px;
+  height: 20px;
+  font-size: 15px;
+}
+
+.pk-etiquette .compte {
+  margin-left: auto;
+}
+
+.pk-scene {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 0 6px;
+  touch-action: pan-y;
+}
+
+.pk-plateau,
+.pk-atelier {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px 14px 0 0;
+  background: var(--tx-bakelite, none), var(--tr-bakelite);
+  box-shadow: inset 0 2px 0 rgb(255 220 190 / 0.18);
+}
+
+.pk-plateau {
+  animation: pk-arrive 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes pk-arrive {
+  from {
+    transform: translateX(18px);
+    opacity: 0.4;
+  }
+}
+
+.pk-volet {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px 5px 8px;
+}
+
+.pk-volet-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #5a3626, #3a2119);
+  box-shadow:
+    inset 0 3px 0 #a78442,
+    0 4px 6px -2px rgb(0 0 0 / 0.6);
+  color: #ecd3a2;
+  font: 600 15px / 1 var(--f-volet);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.pk-volet-code.est-ouvert {
+  background: rgb(18 8 6 / 0.55);
+}
+
+.pk-volet-fiches {
+  --tr: 22px;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.pk-volet-note {
+  flex: none;
+  color: #d9c3a4;
+  font: 600 14px / 1.1 var(--f-texte);
+}
+
+.pk-cadre {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.pk-rangs {
+  /* Toutes les rangées tiennent dans le cadre ; en dessous de 27 px elles ne
+     se liraient plus, et c'est le cadre qui défile. */
+  --rh: clamp(27px, calc((100cqh - 8px) / var(--n) - 2px), 48px);
+  --tr: min(calc(var(--rh) - 3px), calc((100cqw - 148px) / var(--cols) - 3px));
+  --pin: clamp(11px, calc(var(--rh) / 2 - 3px), 18px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 100%;
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+
+.pk-rang {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  height: var(--rh);
+  flex: none;
+  padding: 0 6px 0 2px;
+  border-radius: 8px;
+}
+
+.pk-rang .trous {
+  justify-content: space-evenly;
+  gap: 0;
+}
+
+.pk-rang--futur {
+  grid-template-columns: 22px 1fr calc(var(--pin) * 2 + 60px);
+  opacity: 0.6;
+}
+
+.pk-rang.est-derniere {
+  background: rgb(255 220 170 / 0.1);
+}
+
+.pk-rang.est-cassee {
+  background: rgb(232 195 124 / 0.2);
+  box-shadow: inset 0 0 0 2px #e8c37c;
+}
+
+.pk-num {
+  color: #d9c3a4;
+  font: 600 16px / 1 var(--f-volet);
+  text-align: right;
+}
+
+.pk .marques {
+  gap: 8px;
+}
+
+.pk .marques-pins {
+  gap: 2px 4px;
+}
+
+/* Un trait en travers d'un petit chiffre se lit comme une rature. */
+.pk .compte b::after {
+  opacity: 0.3;
+}
+
+/* La composition du code. */
+.pk-atelier {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 14px 18px;
+  text-align: center;
+}
+
+.pk-atelier h2 {
+  margin: 0;
+  font: 700 26px / 1.1 var(--f-volet);
+  color: #ecd3a2;
+}
+
+.pk-atelier p {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #efe3cd;
+}
+
+.pk-atelier .pk-atelier-manche {
+  font-size: 14px;
+  color: #d9c3a4;
+}
+
+.pk-atelier-code {
+  --tr: 44px;
+  display: flex;
+  gap: 8px;
+}
+
+.pk-atelier > [role='timer'] {
+  max-width: 260px;
+}
+
+.pk-atelier > [role='timer'] .hud {
+  font: 600 14px / 1.2 var(--f-texte);
+  letter-spacing: 0;
+  text-transform: none;
+  color: #efe3cd;
+}
+
+.pk-scelles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.pk-scelles li {
+  display: flex;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: rgb(18 8 6 / 0.5);
+  color: #efe3cd;
+}
+
+.pk-scelles li.est-scelle {
+  background: linear-gradient(180deg, #5a3626, #3a2119);
+  box-shadow: inset 0 3px 0 #a78442;
+}
+
+/* ------------------------------------------------------------------ */
+/* Le hall, le salon, le passage                                       */
+/* ------------------------------------------------------------------ */
+
+.pk-hall,
+.pk-salon,
+.pk-passage {
+  background: linear-gradient(180deg, #27303b 0%, #1b222b 70%);
+}
+
+.pk-barre {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 8px) var(--bord) 4px;
+}
+
+.pk-barre > :first-child {
+  margin-right: auto;
+}
+
+.pk-barre .plaque {
+  min-height: 46px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.pk-tableau {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  margin: 6px 8px 8px;
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: linear-gradient(#1a1b1d, #111214);
+  box-shadow: inset 0 0 0 5px #2a2d31;
+}
+
+/* Centré quand il y a de la place, défilable quand il n'y en a pas. */
+.pk-tableau > :first-child {
+  margin-top: auto;
+}
+
+.pk-tableau > :last-child {
+  margin-bottom: auto;
+}
+
+.pk-tableau h1 {
+  margin-bottom: 0;
+}
+
+.pk-tableau-sous {
+  margin: 0;
+  color: #e8c37c;
+  font: 600 16px / 1.25 var(--f-texte);
+  text-align: center;
+}
+
+.pk-ligne {
+  position: relative;
+  border-top: 1px solid #2c2e31;
+}
+
+.pk-ligne > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.pk-ligne.est-choisie {
+  border-radius: 8px;
+  background: rgb(242 165 65 / 0.16);
+  box-shadow: inset 0 0 0 2px var(--tr-soleil);
+}
+
+.pk-ligne-lampe {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #3a2c1a;
+}
+
+.est-choisie .pk-ligne-lampe {
+  background: var(--tr-soleil);
+  box-shadow: 0 0 10px var(--tr-soleil);
+}
+
+.pk-ligne-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pk-ligne-texte small {
+  color: #cfc5ae;
+  font: 400 15px / 1.15 var(--f-texte);
+}
+
+.pk-destination {
+  --vw: min(17px, calc((100vw - 96px) / 17 - 2px));
+  --vh: calc(var(--vw) * 1.45);
+  gap: 2px;
+}
+
+/* À cette taille, la charnière barrerait les lettres : on la laisse deviner. */
+.pk-destination .vl::after,
+.pk-enseigne--fine .vl::after {
+  height: 1px;
+  margin-top: 0;
+  opacity: 0.35;
+}
+
+.pk-code {
+  position: absolute;
+  right: 8px;
+  top: 5px;
+  bottom: 5px;
+  width: 104px;
+  padding: 0 0 0 0.2em;
+  border: 0;
+  border-radius: 6px;
+  background: #2a2c30;
+  box-shadow: inset 0 0 0 1.5px #6b6455;
+  color: var(--tr-lettre);
+  font: 700 26px / 1 var(--f-volet);
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.pk-code::placeholder {
+  color: #aaa18e;
+  font-size: 18px;
+}
+
+.pk-guichet > .pk-composteur {
+  display: block;
+  width: calc(100% - 2 * var(--bord));
+  min-height: 58px;
+  margin: 12px var(--bord) 4px;
+}
+
+.pk-billet--nom {
+  justify-content: space-between;
+  align-items: center;
+  width: calc(100% - 60px);
+  padding: 10px 14px;
+  font-family: var(--f-billet);
+  color: #2b241a;
+}
+
+.pk-billet--nom label,
+label.pk-billet--nom {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.pk-billet--nom label {
+  flex: 1;
+}
+
+.pk-billet--nom label > span,
+label.pk-billet--nom > span {
+  color: #4f4535;
+  font: 600 14px / 1.2 var(--f-texte);
+}
+
+.pk-billet--nom input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px dotted #6b5d49;
+  border-radius: 0;
+  background: none;
+  color: #1e3f8f;
+  font: 700 24px / 1 var(--f-billet);
+}
+
+.pk-billet--nom input:focus {
+  outline: none;
+  border-bottom: 2px solid var(--tr-rouge);
+}
+
+.pk-billet--nom input::placeholder {
+  color: #6b5d49;
+  font-weight: 400;
+}
+
+.pk-billet-trajet {
+  flex: none;
+  font: 400 14px / 1.35 var(--f-billet);
+  text-align: right;
+}
+
+.pk-code-table {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Écran court ou couché : le code et l'invitation côte à côte. */
+@media (max-height: 720px) {
+  .pk-code-table {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding-left: 4px;
+  }
+
+  .pk-code-table > .pk-tableau-sous {
+    text-align: left;
+  }
+
+  .pk-code-table > .pk-enseigne {
+    --max: 40px !important;
+    justify-content: flex-start;
+  }
+
+  .pk-code-table > .pk-inviter {
+    grid-area: 1 / 2 / 3 / 3;
+    min-width: 0;
+    padding-inline: 18px;
+  }
+
+  .pk-inviter-qui {
+    display: none;
+  }
+}
+
+.pk-inviter {
+  align-self: center;
+  flex: none;
+  min-width: 220px;
+}
+
+.pk-places,
+.pk-prenoms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pk-prenoms .pk-billet {
+  width: 100%;
+  border-radius: 8px;
+  touch-action: manipulation;
+}
+
+.pk-siege {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 60px;
+  padding: 7px 7px 7px 14px;
+  border-radius: 8px;
+  background: var(--tx-carton, none), #e9dcbc;
+  color: #2b241a;
+}
+
+.pk-siege.est-libre {
+  background: none;
+  box-shadow: inset 0 0 0 2px #6b6455;
+  color: #e6dccd;
+}
+
+.pk-siege b {
+  font: 700 18px / 1.15 var(--f-texte);
+}
+
+.pk-siege > span {
+  color: #4f4535;
+  font-size: 15px;
+}
+
+.pk-siege > .pk-outil {
+  margin-left: auto;
+}
+
+.pk-siege > fieldset {
+  flex-basis: 100%;
+  padding-right: 7px;
+}
+
+.pk-carte {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #fbf7ee;
+  box-shadow: inset 0 0 0 4px #fbf7ee, inset 0 0 0 5.5px var(--tr-rouge);
+  color: #2b2620;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.pk-carte > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: 400 15px / 1.2 var(--f-texte);
+}
+
+.pk-carte b {
+  font: 700 18px / 1.1 var(--f-texte);
+}
+
+.pk-carte i {
+  flex: none;
+  color: #8d2520;
+  font: 700 16px / 1 var(--f-texte);
+}
+
+.pk-choix-reglage {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #2b2620;
+}
+
+.pk-choix-reglage legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font: 600 15px / 1.2 var(--f-texte);
+}
+
+.pk-choix-reglage > div {
+  display: flex;
+  gap: 4px;
+}
+
+.pk-choix-reglage button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 7px;
+  background: #fffdf6;
+  box-shadow: inset 0 0 0 1px #c9bb9d;
+  color: #2b2620;
+  font: 600 16px / 1.1 var(--f-texte);
+}
+
+.pk-choix-reglage button[aria-checked='true'] {
+  background: #22262c;
+  box-shadow: none;
+  color: #fbf7ee;
+}
+
+.pk-choix-reglage button:disabled:not([aria-checked='true']) {
+  background: none;
+  color: #6b5f4a;
+}
+
+.pk-choix-reglage small {
+  display: block;
+  margin-top: 4px;
+  color: #574c3a;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.pk-reglages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pk-reglages-note {
+  margin: 0;
+  font-size: 15px;
+}
+
+.pk-doublons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.pk-doublons input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  accent-color: #22262c;
+}
+
+.pk-doublons b {
+  display: block;
+  font-size: 16px;
+}
+
+.pk-passage main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 22px;
+  text-align: center;
+}
+
+.pk-passage h1 {
+  margin: 0;
+  font: 700 clamp(34px, 11vw, 52px) / 1.05 var(--f-volet);
+  overflow-wrap: anywhere;
+}
+
+.pk-passage p {
+  margin: 0;
+  max-width: 32ch;
+  color: #dcd2bb;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.pk-passage-manche {
+  font: 600 16px / 1.2 var(--f-texte);
+}
+
+.pk-passage-volet {
+  padding: 26px 34px 22px;
+  border-radius: 12px;
+  background: var(--tx-bakelite, none), var(--tr-bakelite);
+  box-shadow:
+    inset 0 7px 0 #a78442,
+    0 14px 24px -8px rgb(0 0 0 / 0.7);
+  color: #ecd3a2;
+  font: 700 22px / 1.1 var(--f-volet);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ */
+/* Le carnet et les feuilles : ils montent du bas                       */
+/* ------------------------------------------------------------------ */
+
+.carnet-panneau.carnet-panneau--poche {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: auto;
+  max-width: 560px;
+  max-height: calc(100dvh - 40px);
+  margin: 0 auto;
+  padding: 20px 20px max(20px, env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  box-shadow:
+    inset 0 0 0 6px #fbf7ee,
+    inset 0 0 0 7.5px #b5302a,
+    0 -20px 50px -10px rgb(0 0 0 / 0.7);
+  transform: none;
+  overscroll-behavior: contain;
+  animation: pk-leve 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.carnet-panneau--poche:focus {
+  outline: none;
+}
+
+@keyframes pk-leve {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+
+.carnet-panneau--poche .carnet-tete {
+  font-size: 24px;
+}
+
+.carnet-panneau--poche .carnet-rendu small,
+.carnet-panneau--poche .carnet-regle {
+  font-size: 15px;
+}
+
+.carnet-son {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 16px;
+}
+
+.pk-regle {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.pk-regle p {
+  margin: 0 0 10px;
+}
+
+.pk-regle-exemple {
+  --tr: 44px;
+  --pin: 19px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--tr-bakelite);
+}
+
+.pk-regle-exemple > span:first-child {
+  display: flex;
+  gap: 6px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Les arrivées                                                        */
+/* ------------------------------------------------------------------ */
+
+.pk-arrivee {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 10px) 8px max(10px, env(safe-area-inset-bottom));
+  color: var(--tr-lettre);
+  font-family: var(--f-texte);
+  pointer-events: auto;
+  animation: arrive 0.4s cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+
+.pk-arrivee-corps {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 12px;
+  border-radius: 12px;
+  background: linear-gradient(#1a1b1d, #111214);
+  box-shadow: inset 0 0 0 5px #2a2d31;
+}
+
+.arrivees--defaite .pk-arrivee-corps {
+  box-shadow: inset 0 0 0 5px #5a2420;
+}
+
+.pk-arrivee-corps > * {
+  flex: none;
+}
+
+.pk-arrivee-corps > :nth-child(2) {
+  margin-top: auto;
+}
+
+.pk-arrivee-corps > :last-child {
+  margin-bottom: auto;
+}
+
+.pk-arrivee-corps h2 {
+  margin-bottom: 0;
+}
+
+.pk-arrivee-tete {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: #d5cbb2;
+  font: 600 16px / 1.2 var(--f-texte);
+}
+
+.pk-arrivee-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font: 600 16px / 1.2 var(--f-texte);
+}
+
+.pk-arrivee .code-palettes {
+  gap: 8px;
+}
+
+.pk-arrivee .code-volet {
+  width: min(66px, 13.4vw);
+  height: min(66px, 13.4vw);
+}
+
+.pk-arrivee .code-nom {
+  font-size: 15px;
+}
+
+.pk-code-clair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: #d5cbb2;
+  font: 400 15px / 1.25 var(--f-texte);
+}
+
+.pk-code-fiches {
+  --tr: 30px;
+  display: inline-flex;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--tr-bakelite);
+}
+
+.pk-arrivee-phrase {
+  margin: 0;
+  color: #e8c37c;
+  font: 600 17px / 1.3 var(--f-texte);
+  text-align: center;
+}
+
+.pk-arrivee-bas {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.pk-arrivee-bas > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #e6dccd;
+  font-size: 16px;
+  text-align: center;
+}
+
+.pk-arrivee-bas button {
+  min-height: 58px;
+}
+
+.pk-terminus {
+  overflow-y: auto;
+}
+
+.pk-terminus .pk-arrivee-corps {
+  flex: none;
+  border-radius: 12px 12px 0 0;
+  padding-bottom: 6px;
+}
+
+.pk-terminus .pk-arrivee-corps > :last-child {
+  margin: 0;
+}
+
+.pk-fin.tr-fin.arcade-fin {
+  flex: 1 0 auto;
+  justify-content: flex-start;
+  background: #111214;
+  border-radius: 0 0 12px 12px;
+  padding: 0 12px;
+}
+
+.pk-fin.tr-fin .arcade-fin-chiffre {
+  margin: 8px 0 4px;
+  font-size: 52px;
+}
+
+.pk-fin.tr-fin .arcade-fin-lignes {
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.pk-fin .arcade-fin-libre {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.pk-fin .tr-fin-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.pk-fin .pk-code-fiches {
+  --tr: min(26px, calc((50vw - 60px) / 6));
+}
+
+.pk-fin.tr-fin .arcade-fin-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 0 8px;
+  background: linear-gradient(180deg, rgb(17 18 20 / 0), #111214 14px);
+}
+
+.pk-fin.tr-fin .arcade-fin-action {
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 16px;
+}
+
+/* Rejouer est le dernier mot, sous le pouce ; quitter n'est pas à côté. */
+.pk-fin.tr-fin .arcade-fin-action.est-premiere {
+  order: 2;
+  grid-column: 1 / -1;
+  min-height: 58px;
+  background: linear-gradient(180deg, #c9500f, #a83f0b);
+  font-size: 20px;
+}
+
+.pk-fin.tr-fin .arcade-fin-action:last-child:not(.est-premiere) {
+  grid-column: 1 / -1;
+}
+
+.pk-fin.tr-fin .arcade-fin-pied {
+  justify-content: center;
+  margin: 2px 0 6px;
+  font-size: 14px;
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Les petits téléphones                                               */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 371px) {
+  .pk-regle-exemple {
+    --tr: 36px;
+    gap: 10px;
+  }
+
+  .pk-billet--nom {
+    width: calc(100% - 36px);
+  }
+
+  .pk-billet-trajet {
+    display: none;
+  }
+
+  .pk-siege .pk-choix-reglage button {
+    padding-inline: 4px;
+    font-size: 15px;
+  }
+
+  .pk-reserve[data-n='7'],
+  .pk-reserve[data-n='8'] {
+    --n-colonnes: 4;
+  }
+
+  .pk-reserve[data-n='7'] .pk-choix,
+  .pk-reserve[data-n='8'] .pk-choix {
+    min-height: 46px;
+    --tr: 40px;
+  }
+
+  .pk-reserve[data-n='7'] .pk-choix > span:last-child,
+  .pk-reserve[data-n='8'] .pk-choix > span:last-child {
+    display: none;
+  }
+
+  .pk-actions {
+    gap: 6px;
+  }
+
+  .pk-actions .pk-outil {
+    padding: 0 8px;
+    font-size: 15px;
+  }
+
+  .pk-composteur {
+    padding: 0 8px;
+    font-size: 18px;
+  }
+
+  .pk-volet-note {
+    display: none;
+  }
+
+  .pk-etiquette {
+    padding: 3px 6px;
+  }
+}
+
+@media (max-height: 720px) and (orientation: portrait) {
+  .pk-salon .pk-tableau {
+    gap: 6px;
+    padding-block: 9px;
+  }
+
+  .pk-siege {
+    min-height: 52px;
+    gap: 5px 10px;
+    padding-block: 5px;
+  }
+
+  .pk-carte {
+    min-height: 54px;
+  }
+}
+
+@media (max-height: 620px) and (orientation: portrait) {
+  .pk-atelier {
+    gap: 7px;
+    padding: 8px 12px;
+  }
+
+  .pk-atelier-manche {
+    display: none;
+  }
+
+  .pk-atelier h2 {
+    font-size: 21px;
+  }
+
+  .pk-atelier p {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+
+  /* Le niveau se comprend à son nom ; la phrase reste sur les écrans plus hauts. */
+  .pk-siege .pk-choix-reglage small {
+    display: none;
+  }
+
+  .pk-siege .pk-choix-reglage legend {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .pk-scelles {
+    gap: 6px;
+  }
+
+  .pk-scelles li {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+
+  .pk-choix > span:last-child {
+    display: none;
+  }
+
+  .pk-choix {
+    min-height: 48px;
+  }
+
+  .pk-place {
+    --cote: min(48px, calc((min(100vw, 560px) - 44px - var(--cols) * 6px) / var(--cols)));
+  }
+
+  .pk-actions .pk-outil,
+  .pk-actions .pk-composteur {
+    min-height: 48px;
+  }
+
+  .pk-ligne > button {
+    min-height: 48px;
+    padding: 3px 6px;
+  }
+
+  .pk-code {
+    top: 1px;
+    bottom: 1px;
+  }
+
+  .pk-ligne-texte small {
+    font-size: 14px;
+  }
+
+  .pk-tableau {
+    gap: 5px;
+    padding: 9px;
+  }
+
+  .pk-billet--nom {
+    padding: 4px 14px;
+  }
+
+  .pk-guichet > .pk-composteur {
+    min-height: 52px;
+    margin-top: 8px;
+  }
+
+  .pk-hall h1 .pk-enseigne {
+    --max: 26px !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Couché : le plateau à gauche, le pouce à droite                      */
+/* ------------------------------------------------------------------ */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .pk {
+    max-width: none;
+  }
+
+  .pk-table {
+    display: grid;
+    grid-template-columns: 1fr min(48%, 380px);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'scene tete' 'scene dock';
+  }
+
+  .pk-tete {
+    grid-area: tete;
+    padding-left: 0;
+  }
+
+  .pk-scene {
+    grid-area: scene;
+    padding: 6px 6px 0 max(6px, env(safe-area-inset-left));
+  }
+
+  .pk-dock {
+    grid-area: dock;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-radius: 12px 0 0 0;
+    overflow: clip;
+  }
+
+  .pk-place {
+    --cote: min(50px, calc((min(48vw, 380px) - 44px - var(--cols) * 6px) / var(--cols)));
+  }
+
+  .pk-choix {
+    --tr: min(44px, calc((min(48vw, 380px) - 20px) / var(--pas) - 5px));
+  }
+
+  .pk-reserve[data-n='7'],
+  .pk-reserve[data-n='8'] {
+    --n-colonnes: 4;
+  }
+
+  .pk-choix > span:last-child {
+    display: none;
+  }
+
+  .pk-choix {
+    min-height: 46px;
+  }
+
+  .pk-actions .pk-outil,
+  .pk-actions .pk-composteur {
+    min-height: 48px;
+  }
+
+  [data-poche] > [data-app-bande] {
+    top: 40px;
+    right: min(48%, 380px);
+  }
+
+  /* Hall, salon et passage : le tableau à gauche, le guichet à droite. */
+  .pk-hall,
+  .pk-salon,
+  .pk-passage {
+    display: grid;
+    grid-template-columns: 1fr min(44%, 360px);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'tableau barre' 'tableau guichet';
+  }
+
+  .pk-barre {
+    grid-area: barre;
+    padding-left: 4px;
+  }
+
+  .pk-tableau,
+  .pk-passage main {
+    grid-area: tableau;
+    margin-left: max(8px, env(safe-area-inset-left));
+  }
+
+  .pk-guichet {
+    grid-area: guichet;
+    align-self: end;
+  }
+
+  .pk-enseigne {
+    --vw: min(var(--max), calc((56vw - 60px) / var(--lettres) - 2px));
+  }
+
+  .pk-hall h1 .pk-enseigne {
+    --max: 28px !important;
+  }
+
+  .pk-destination {
+    --vw: 15px;
+  }
+
+  .pk-siege .pk-choix-reglage small {
+    display: none;
+  }
+
+  .pk-siege .pk-choix-reglage legend {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .pk-passage-volet {
+    display: none;
+  }
+
+  .pk-arrivee {
+    max-width: none;
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+
+  .pk-arrivee .code-volet {
+    width: 52px;
+    height: 52px;
+  }
+
+  .pk-arrivee .pk-enseigne {
+    --vw: min(calc(var(--max) * 0.7), 30px);
+  }
+
+  .pk-fin.tr-fin .arcade-fin-actions {
+    grid-template-columns: repeat(3, 1fr) 2fr;
+  }
+
+  .pk-fin.tr-fin .arcade-fin-action,
+  .pk-fin.tr-fin .arcade-fin-action:last-child:not(.est-premiere) {
+    grid-column: auto;
+    min-height: 50px;
+  }
+
+  .pk-fin.tr-fin .arcade-fin-action.est-premiere {
+    grid-column: auto;
+    min-height: 50px;
+  }
+}
+
+/* Mouvement réduit : le billet part sans course, les plateaux s'échangent net. */
+html[data-mouvement='reduit'] .pk *,
+html[data-mouvement='reduit'] .carnet-panneau--poche {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+
+/* Les petites pièces partagées, à la taille du doigt et de l'œil. */
+.pk [role='timer'].text-xs {
+  font-size: 14px;
+}
+
+.pk-fin.tr-fin .arcade-fin-pied a {
+  display: inline-block;
+  margin-block: -14px;
+  padding: 14px 8px;
+}
+
+/* Six places sur un petit écran, ou dans la moitié d'un écran couché. */
+@media (max-width: 371px) {
+  .pk-billet {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .pk-place {
+    --cote: min(48px, calc((100vw - 30px - var(--cols) * 4px) / var(--cols)));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .pk-billet {
+    gap: 6px;
+  }
+}
+
+.carnet-panneau--poche .carnet-actions {
+  margin-bottom: 14px;
+}
+
+.carnet-panneau--poche .carnet-confirme {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.carnet-panneau--poche .carnet-confirme .carnet-action {
+  min-height: 48px;
+}

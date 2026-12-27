@@ -12,10 +12,14 @@
 
 import type { JSX } from 'react';
 
+import { useTelephone } from '../lib/telephone.js';
+import { HallPoche } from '../poche/HallPoche.js';
 import { useTrain } from '../train/geometrie.js';
 import { Hall } from '../train/Hall.js';
 
 export function Home({ initialCode }: { initialCode: string }): JSX.Element {
   const train = useTrain();
+  const telephone = useTelephone();
+  if (telephone) return <HallPoche initialCode={initialCode} />;
   return <Hall initialCode={initialCode} compact={!train} />;
 }

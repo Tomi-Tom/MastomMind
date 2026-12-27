@@ -30,6 +30,8 @@ import { socket } from './lib/socket.js';
 import { Duel } from './screens/Duel.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
+import { useTelephone } from './lib/telephone.js';
+import { Local } from './poche/Local.js';
 import { useTrain } from './train/geometrie.js';
 
 export function App() {
@@ -38,6 +40,9 @@ export function App() {
   const game = useStore((state) => state.game);
   const connected = useStore((state) => state.connected);
   const train = useTrain();
+  // Sur un seul téléphone, la table du téléphone sert partout : c'est la même.
+  const local = route.name === 'local';
+  const poche = useTelephone() || local;
 
   // Le son est branché ici, une fois, parce qu'il porte sur toute
   // l'application : accroché à `Duel`, il serait perdu à chaque retour au
@@ -111,14 +116,15 @@ export function App() {
     void joinTable(code, name);
   }, [connected, code, epoch]);
 
-  const screen =
-    room === null ? (
-      <Home initialCode={code} />
-    ) : room.status === 'lobby' ? (
-      <Lobby room={room} />
-    ) : (
-      <Duel room={room} />
-    );
+  const screen = local ? (
+    <Local />
+  ) : room === null ? (
+    <Home initialCode={code} />
+  ) : room.status === 'lobby' ? (
+    <Lobby room={room} />
+  ) : (
+    <Duel room={room} />
+  );
 
   return (
     /*
@@ -139,7 +145,7 @@ export function App() {
     <div
       className="relative grid h-full grid-rows-[auto_1fr]"
       data-app-shell
-      {...(train ? { 'data-train': '' } : {})}
+      {...(poche ? { 'data-poche': '' } : train ? { 'data-train': '' } : {})}
     >
       <Bandeau />
 
@@ -148,12 +154,13 @@ export function App() {
       </div>
 
       <AnimatePresence>
-        {!connected && (
+        {!connected && !local && (
           <motion.div
             initial={{ y: -30 }}
             animate={{ y: 0 }}
             exit={{ y: -30 }}
             transition={SPRING.panel}
+            data-app-liaison
             className="fixed inset-x-0 top-0 z-120 py-1.5 text-center font-mono text-xs font-bold"
             style={{ background: 'var(--danger)', color: '#1a0303' }}
             role="status"

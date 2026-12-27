@@ -36,12 +36,16 @@ import { guess, resign, submitCode } from '../lib/actions.js';
 import { otherTrackHasActivity, outcomeOf, seatAccent, taskOf, type Task } from '../lib/duel.js';
 import { codeTireAuHasard, deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
 import { useCompact, useTabbedTracks } from '../lib/viewport.js';
+import { useTelephone } from '../lib/telephone.js';
+import { TablePoche } from '../poche/TablePoche.js';
 import { useTrain } from '../train/geometrie.js';
 import { TableTrain } from '../train/TableTrain.js';
 
 export function Duel({ room }: { room: RoomView }) {
   const train = useTrain();
+  const telephone = useTelephone();
   const game = useStore((state) => state.game);
+  if (telephone && game !== null) return <TablePoche room={room} game={game} />;
   if (train && game !== null) return <TableTrain room={room} game={game} />;
   return <DuelSouple room={room} />;
 }

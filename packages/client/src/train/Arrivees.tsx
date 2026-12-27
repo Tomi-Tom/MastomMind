@@ -82,35 +82,7 @@ export function Arrivees({ room, game, syncing, playerId, joue, tableau, onFerme
       data-palier-moment={palier}
       data-moment={anime ? 'tunnel' : 'pose'}
     >
-      <div className="arrivees-quai" aria-hidden="true">
-        <div className="tr-scene" style={scene}>
-          <svg viewBox="0 0 1920 1080" className="arrivees-rails">
-            <g stroke="#3d4450" strokeWidth="6" fill="none">
-              <path d="M960 700 L120 1080" />
-              <path d="M960 700 L1800 1080" />
-              <path d="M960 700 L620 1080" stroke="#5a6170" strokeWidth="10" />
-              <path d="M960 700 L1300 1080" stroke="#5a6170" strokeWidth="10" />
-            </g>
-            <g fill="#1a1e24">
-              <rect x="300" y="380" width="14" height="560" />
-              <rect x="1606" y="380" width="14" height="560" />
-              <rect x="560" y="520" width="8" height="270" />
-              <rect x="1352" y="520" width="8" height="270" />
-            </g>
-            <g fill="#ffcf8a" opacity=".7">
-              <circle cx="307" cy="380" r="16" />
-              <circle cx="1613" cy="380" r="16" />
-              <circle cx="564" cy="520" r="9" />
-              <circle cx="1356" cy="520" r="9" />
-            </g>
-          </svg>
-          <div className="arrivees-phares">
-            <i />
-            <i />
-            <i />
-          </div>
-        </div>
-      </div>
+      <Quai scene={scene} />
       {anime && <div className="arrivees-noir" aria-hidden="true" />}
       {anime && palier !== 'bas' && <div className="arrivees-eclair" aria-hidden="true" />}
       {tableau && (
@@ -126,8 +98,43 @@ export function Arrivees({ room, game, syncing, playerId, joue, tableau, onFerme
   );
 }
 
+/** Les rails, les poteaux et les trois phares, en coordonnées de scène. */
+export function Quai({ scene }: { scene: CSSProperties }): JSX.Element {
+  return (
+    <div className="arrivees-quai" aria-hidden="true">
+      <div className="tr-scene" style={scene}>
+        <svg viewBox="0 0 1920 1080" className="arrivees-rails">
+          <g stroke="#3d4450" strokeWidth="6" fill="none">
+            <path d="M960 700 L120 1080" />
+            <path d="M960 700 L1800 1080" />
+            <path d="M960 700 L620 1080" stroke="#5a6170" strokeWidth="10" />
+            <path d="M960 700 L1300 1080" stroke="#5a6170" strokeWidth="10" />
+          </g>
+          <g fill="#1a1e24">
+            <rect x="300" y="380" width="14" height="560" />
+            <rect x="1606" y="380" width="14" height="560" />
+            <rect x="560" y="520" width="8" height="270" />
+            <rect x="1352" y="520" width="8" height="270" />
+          </g>
+          <g fill="#ffcf8a" opacity=".7">
+            <circle cx="307" cy="380" r="16" />
+            <circle cx="1613" cy="380" r="16" />
+            <circle cx="564" cy="520" r="9" />
+            <circle cx="1356" cy="520" r="9" />
+          </g>
+        </svg>
+        <div className="arrivees-phares">
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Les deux lignes du haut du tableau, selon l'issue et le point de vue. */
-function titres(game: GameView, foeName: string, issue: Issue, reclamee: boolean): [string, string] {
+export function titres(game: GameView, foeName: string, issue: Issue, reclamee: boolean): [string, string] {
   const me = game.seat;
   const foe = opponentOf(me);
   const essais = (n: number) => `${String(n)} ESSAI${n > 1 ? 'S' : ''}`;
@@ -239,7 +246,7 @@ function TableauManche({
  * avant de se poser sur la vraie. Sous chaque palette, le nom de la couleur ;
  * sur la palette, sa forme — la couleur n'est jamais seule.
  */
-function CodeEnPalettes({
+export function CodeEnPalettes({
   code,
   colonnes,
   delai,

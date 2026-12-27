@@ -24,6 +24,9 @@
 /* Le Train de nuit : hall, wagon-restaurant, tableau des arrivées. */
 @import './train/train.css';
 
+/* Le Train tenu dans la main : tous les écrans du téléphone. */
+@import './poche/poche.css';
+
 /**
  * MastomMind, direction artistique : **la salle d'écoute, 1974**.
  *
