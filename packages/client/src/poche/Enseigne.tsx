@@ -24,7 +24,7 @@ export function Enseigne({
       // Le nombre de cases change avec le texte : on repart d'un tableau neuf.
       key={n}
       texte={texte}
-      className={max <= 30 ? 'pk-enseigne pk-enseigne--fine' : 'pk-enseigne'}
+      className="pk-enseigne"
       delai={delai}
       pas={pas}
       style={{ '--lettres': n, '--max': `${String(max)}px` } as CSSProperties}

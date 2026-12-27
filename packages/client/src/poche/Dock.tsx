@@ -52,6 +52,8 @@ export interface DockProps {
   /** Mes rangées déjà jouées, pour repartir de l'une d'elles. */
   precedents?: readonly (readonly number[])[];
   consigne: ReactNode;
+  /** À qui le tour, quand rien ne presse : le billet entamé dit alors ce qu'il manque. */
+  aQui?: string | undefined;
   /** Ce que propose le gros bouton quand il n'y a rien à composer. */
   action?: { libelle: string; surClic: () => void } | undefined;
   /** Le joueur touche au billet : l'écran revient sur son plateau. */
@@ -81,6 +83,7 @@ export function Dock({
   onSubmit,
   precedents = [],
   consigne,
+  aQui,
   action,
   onSaisie,
   siege,
@@ -334,12 +337,18 @@ export function Dock({
   });
 
   const verbe = secret ? 'Sceller' : 'Composter';
+  const manque = b.cases.filter((c) => c === null).length;
+  const encore = `encore ${String(manque)} fiche${manque > 1 ? 's' : ''}`;
   const dit =
     b.prise !== null ? (
       <>Touchez la place où poser le {colourOf(b.prise).name.toLowerCase()}</>
     ) : libre && plein && !arme ? (
       <>
         Billet prêt : poussez-le dans la fente <span aria-hidden="true">▲</span>
+      </>
+    ) : libre && !vide && aQui !== undefined ? (
+      <>
+        {aQui} : {encore}
       </>
     ) : (
       consigne
@@ -442,8 +451,9 @@ export function Dock({
             className={`pk-composteur${plein && libre ? ' est-pret' : ''}`}
             onClick={composter}
             disabled={!libre || !plein}
+            aria-label={libre && !plein ? `${verbe}, ${encore}` : undefined}
           >
-            {arme || parti ? 'Envoi…' : verbe}
+            {arme || parti ? 'Envoi…' : libre && !plein ? encore : verbe}
           </button>
         )}
       </div>

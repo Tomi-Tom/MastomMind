@@ -1,9 +1,11 @@
 /**
  * La table au téléphone : le jeu de voyage ouvert dans la main.
  *
- * En haut, deux étiquettes (une par joueur) qui portent le score, l'avancée et
- * le dernier verdict : on suit l'adversaire sans quitter son plateau, et l'on
- * touche son étiquette — ou l'on balaie le plateau — pour aller voir le sien.
+ * En haut, deux étiquettes (une par joueur) qui portent le score, l'avancée et,
+ * pour le plateau qu'on ne regarde pas, le dernier verdict : on suit
+ * l'adversaire sans quitter son plateau, et l'on touche son étiquette — ou l'on
+ * balaie le plateau — pour aller voir le sien. Sur une tablette, les deux
+ * plateaux sont côte à côte.
  * Au milieu, le plateau. En bas, le poste du pouce (`Dock.tsx`).
  *
  * Sert aussi la partie sur un seul téléphone (`local`) : il n'y a alors pas de
@@ -17,6 +19,7 @@ import { ALL_SEATS, opponentOf, type GameView, type RoomView } from '@mastommind
 import { Deadline } from '../components/Deadline.js';
 import { formatCountdown, useRemaining } from '../lib/clock.js';
 import { markCounts, outcomeOf } from '../lib/duel.js';
+import { useGrandEcran } from '../lib/telephone.js';
 import { useReclamation } from '../lib/reclamation.js';
 import { codeTireAuHasard, deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
 import { Carnet } from '../train/Carnet.js';
@@ -88,8 +91,8 @@ export function TablePoche({
     };
   }, [local, joueur]);
   const vue = tenu ?? choisi ?? me;
-  const essaisVus = essaisDe(vue);
-  const issueVue = outcomeOf(game, vue);
+  // Sur une tablette, les deux plateaux tiennent côte à côte : rien à choisir.
+  const large = useGrandEcran();
 
   const depart = useRef<{ x: number; y: number } | null>(null);
   const balayer = (event: Appui) => {
@@ -124,8 +127,31 @@ export function TablePoche({
         ? { libelle: 'Tableau des arrivées', surClic: () => setRevoir(false) }
         : undefined;
 
-  const cherche = nameAtSeat(room, opponentOf(vue));
-  const codeVu = game.codes[opponentOf(vue)] ?? null;
+  const plateau = (seat: number) => {
+    const cherche = nameAtSeat(room, opponentOf(seat));
+    const code = syncing && finished ? null : (game.codes[opponentOf(seat)] ?? null);
+    return (
+      <PlateauPoche
+        key={seat}
+        label={`Plateau de ${nameAtSeat(room, seat)}, qui cherche le code de ${cherche}`}
+        attempts={essaisDe(seat)}
+        allowed={game.attemptsAllowed[seat] ?? options.essais}
+        colonnes={options.colonnes}
+        latestIndex={shot !== null && shot.seat === seat ? shot.index : null}
+        casse={outcomeOf(game, seat) === 'cracked'}
+        volet={{
+          titre: local || (seat === me && code === null) ? `Code de ${cherche}` : seat === me ? 'Son code' : 'Votre code',
+          code,
+          note: (
+            <>
+              Manche {game.round}
+              <span>match en {options.manches}</span>
+            </>
+          ),
+        }}
+      />
+    );
+  };
   const manche = `Manche ${String(game.round)}, match en ${String(options.manches)}`;
 
   return (
@@ -140,7 +166,7 @@ export function TablePoche({
               seat={seat}
               nom={!local && seat === me ? 'Vous' : nameAtSeat(room, seat)}
               essais={essaisDe(seat)}
-              vue={vue === seat && !composition}
+              vue={(large ? me : vue) === seat && !composition}
               trait={local && !finished && seat === me}
               frappe={joueur === seat}
               offset={offset}
@@ -174,20 +200,7 @@ export function TablePoche({
         {composition ? (
           <Atelier room={room} game={game} local={local} offset={offset} manche={manche} />
         ) : (
-          <PlateauPoche
-            key={vue}
-            label={`Plateau de ${nameAtSeat(room, vue)}, qui cherche le code de ${cherche}`}
-            attempts={essaisVus}
-            allowed={game.attemptsAllowed[vue] ?? options.essais}
-            colonnes={options.colonnes}
-            latestIndex={shot !== null && shot.seat === vue ? shot.index : null}
-            casse={issueVue === 'cracked'}
-            volet={{
-              titre: !local && vue === foe ? 'Votre code' : `Code de ${cherche}`,
-              code: syncing && finished ? null : codeVu,
-              note: manche,
-            }}
-          />
+          (large ? ordre : [vue]).map(plateau)
         )}
       </main>
 
@@ -200,6 +213,7 @@ export function TablePoche({
         onSubmit={envoyer}
         precedents={miens.map((attempt) => attempt.guess)}
         action={action}
+        aQui={!chasse || reclamation.etat === 'contre-moi' ? undefined : local ? nameAtSeat(room, me) : 'À vous'}
         siege={ordre.indexOf(me)}
         onSaisie={() => {
           setTenu(null);
@@ -264,6 +278,9 @@ function Etiquette({
   const dernier = essais[essais.length - 1];
   const verdict = dernier === undefined ? null : markCounts(dernier.mark, game.options.colonnes);
   const score = game.scores[seat] ?? 0;
+  const echeance = deadlineForSeat(room, seat);
+  // La place est comptée : le mot s'efface devant un verdict ou un temps.
+  const seul = echeance === null && (verdict === null || vue);
   const absent = room.players.find((p) => p.seat === seat)?.connected === false;
   return (
     <button
@@ -280,10 +297,8 @@ function Etiquette({
     >
       <span className="pk-etiquette-nom">
         <b>{nom}</b>
-        <span className="pk-manches" aria-hidden="true">
-          {Array.from({ length: game.target }, (_, i) => (
-            <i key={i} className={i < score ? 'est-prise' : ''} />
-          ))}
+        <span className="pk-score" aria-hidden="true">
+          {score}
         </span>
       </span>
       <span className="pk-etiquette-essais" aria-hidden="true">
@@ -291,8 +306,11 @@ function Etiquette({
           'Absent'
         ) : (
           <>
-            {essais.length}/{alloues}
-            {verdict !== null && (
+            <span>
+              {essais.length}/{alloues}
+              {seul && <span className="pk-etiquette-mot"> essais</span>}
+            </span>
+            {verdict !== null && !vue && (
               <span className="compte">
                 <b className="compte-noir">{verdict.exact}</b>
                 <b className="compte-blanc">{verdict.colour}</b>
@@ -301,10 +319,10 @@ function Etiquette({
           </>
         )}
         <Deadline
-          deadline={deadlineForSeat(room, seat)}
+          deadline={echeance}
           durationMs={room.deadlineDurationMs}
           offset={offset}
-          accent="#f2a541"
+          accent="#ffd79a"
           label={`Temps de ${nom}`}
           compact
         />
@@ -365,7 +383,7 @@ function Atelier({
         deadline={deadlineForSeat(room, me)}
         durationMs={room.deadlineDurationMs}
         offset={offset}
-        accent="#f2a541"
+        accent="#ffd79a"
         label="Temps pour composer"
       />
       <ul className="pk-scelles">

@@ -9,8 +9,9 @@
 
 import { BoutonSon, LienArcade } from '@tombp/arcade';
 import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
-import { useRetour } from '../lib/telephone.js';
+import { useDoigt, useRetour } from '../lib/telephone.js';
 import { NOMS, qualite, useQualite, type Choix } from '../lib/qualite/index.js';
 
 const CHOIX: readonly { valeur: Choix; nom: string; note: string }[] = [
@@ -25,8 +26,8 @@ export interface CarnetProps {
   actions?: ReactNode;
   className?: string;
   /**
-   * Au téléphone : une seule plaque dehors, le son rangé dedans, le bouton
-   * « retour » qui ferme, et les gestes expliqués à la place du clavier.
+   * Au téléphone : une seule plaque dehors, le son rangé dedans, et le bouton
+   * « retour » qui ferme.
    */
   poche?: boolean;
 }
@@ -34,6 +35,7 @@ export interface CarnetProps {
 export function Carnet({ actions, className = '', poche = false }: CarnetProps): JSX.Element {
   const [ouvert, setOuvert] = useState(false);
   const etat = useQualite();
+  const doigt = useDoigt();
   const bouton = useRef<HTMLButtonElement>(null);
   const panneau = useRef<HTMLDivElement>(null);
   useRetour(poche && ouvert, () => setOuvert(false));
@@ -80,7 +82,7 @@ export function Carnet({ actions, className = '', poche = false }: CarnetProps):
           Menu
         </button>
       </div>
-      {ouvert && (
+      {ouvert && dehors(poche, (
         <>
           <div className="carnet-voile" aria-hidden="true" onClick={() => setOuvert(false)} />
           <div ref={panneau} className={`carnet-panneau${poche ? ' carnet-panneau--poche' : ''}`} role="dialog" aria-modal="true" aria-label="Carnet du contrôleur">
@@ -109,7 +111,7 @@ export function Carnet({ actions, className = '', poche = false }: CarnetProps):
                   />
                   <b>{c.nom}</b>
                   <small>
-                    {c.valeur === 'auto' ? `${c.note} (en ce moment : ${NOMS[etat.palier]})` : c.note}
+                    {c.valeur === 'auto' ? `${c.note} (en ce moment\u00a0: ${NOMS[etat.palier]})` : c.note}
                   </small>
                 </label>
               ))}
@@ -117,11 +119,11 @@ export function Carnet({ actions, className = '', poche = false }: CarnetProps):
             <div className="carnet-regle">
               <b>La règle en trois lignes</b>
               <p>
-                Chacun cache un code, chacun cherche celui de l’autre. À chaque rangée compostée, des pions
-                noirs disent les bonnes couleurs à la bonne place, des blancs les bonnes couleurs mal placées :
-                le verdict dit <strong>combien</strong>, jamais <strong>où</strong>.
+                Chacun cache un code, chacun cherche celui de l’autre. À chaque essai, le chiffre sur fond noir compte
+                les fiches bien placées, le chiffre sur fond blanc celles de la bonne couleur mais mal placées : le
+                verdict dit <strong>combien</strong>, jamais <strong>où</strong>.
               </p>
-              {poche ? (
+              {doigt ? (
                 <p>
                   Au pouce : touchez une place, puis une couleur, pour corriger. Une fiche se glisse aussi d’une place
                   à l’autre. Billet plein, poussez-le dans la fente. « Reprendre » recopie votre dernière rangée ;
@@ -134,7 +136,15 @@ export function Carnet({ actions, className = '', poche = false }: CarnetProps):
             {!poche && sorties}
           </div>
         </>
-      )}
+      ))}
     </div>
   );
+}
+
+/**
+ * Sur grand écran, le carnet sort de la scène : mis à l'échelle avec elle, ses
+ * textes seraient trop petits dans une fenêtre moyenne.
+ */
+function dehors(poche: boolean, feuille: ReactNode): ReactNode {
+  return poche ? feuille : createPortal(feuille, document.body);
 }

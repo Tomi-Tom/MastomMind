@@ -18,7 +18,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { GameView, RoomOptions, RoomView } from '@mastommind/engine';
 
-import { RoundOver } from './RoundOver.js';
+import { ArriveesPoche } from '../poche/ArriveesPoche.js';
+import { EN_LIGNE } from '../poche/commandes.js';
+import { Arrivees } from './Arrivees.js';
 
 const OPTIONS: RoomOptions = {
   mode: 'simultane',
@@ -78,9 +80,41 @@ const GAME: GameView = {
   canReady: false,
 };
 
-describe('RoundOver — la fin de match sur l’écran de fin commun', () => {
+interface Cas {
+  room: RoomView;
+  game: GameView;
+  playerId: string;
+}
+
+/** Les deux présentations du même tableau : la scène du Train, et la main. */
+describe.each([
+  [
+    'la scène du Train',
+    ({ room, game, playerId }: Cas) =>
+      render(
+        <Arrivees room={room} game={game} playerId={playerId} syncing={false} joue={false} tableau onFermer={() => undefined} />,
+      ),
+  ],
+  [
+    'le tableau tenu dans la main',
+    ({ room, game, playerId }: Cas) =>
+      render(
+        <ArriveesPoche
+          room={room}
+          game={game}
+          playerId={playerId}
+          syncing={false}
+          joue={false}
+          tableau
+          commandes={EN_LIGNE}
+          local={false}
+          onFermer={() => undefined}
+        />,
+      ),
+  ],
+])('Les arrivées — %s', (_nom, rendre) => {
   it('propose REJOUER · ARCADE · PARTAGER sans perdre le bilan des codes', () => {
-    render(<RoundOver room={ROOM} game={GAME} syncing={false} playerId="p1" />);
+    rendre({ room: ROOM, game: GAME, playerId: 'p1' });
 
     expect(screen.getByRole('button', { name: /rejouer/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /arcade/i })).toBeInTheDocument();
@@ -88,25 +122,22 @@ describe('RoundOver — la fin de match sur l’écran de fin commun', () => {
 
     // Le bilan protégé : les deux codes, et ce que chacun en a fait.
     expect(screen.getByText(/l’a trouvé en 6 essais/)).toBeInTheDocument();
-    expect(screen.getByText(/ne l’a pas trouvé/)).toBeInTheDocument();
+    expect(screen.getByText(/ne l’(a|avez) pas trouvé/)).toBeInTheDocument();
   });
 
   it('cache REJOUER à qui n’est pas l’hôte, sans cacher la sortie', () => {
-    render(<RoundOver room={ROOM} game={{ ...GAME, seat: 1 }} syncing={false} playerId="p2" />);
+    rendre({ room: ROOM, game: { ...GAME, seat: 1 }, playerId: 'p2' });
 
     expect(screen.queryByRole('button', { name: /rejouer/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /arcade/i })).toBeInTheDocument();
   });
 
   it('laisse la fin de manche telle quelle : un bouton, pas un écran de fin', () => {
-    render(
-      <RoundOver
-        room={{ ...ROOM, status: 'playing' }}
-        game={{ ...GAME, phase: 'round-over', scores: [1, 1], canReady: true }}
-        syncing={false}
-        playerId="p1"
-      />,
-    );
+    rendre({
+      room: { ...ROOM, status: 'playing' },
+      game: { ...GAME, phase: 'round-over', scores: [1, 1], canReady: true },
+      playerId: 'p1',
+    });
 
     expect(screen.getByRole('button', { name: /manche suivante/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /partager/i })).not.toBeInTheDocument();

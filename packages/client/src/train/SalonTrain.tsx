@@ -1,17 +1,15 @@
 /**
  * Le salon, dans le wagon-restaurant encore à quai.
  *
- * Même wagon, même table, mêmes places que pendant la partie : mon plateau
- * attend à gauche (il a déjà la taille du match réglé), la réserve de fiches
- * sur son présentoir, le chevalet porte le code de la table, et la
- * poinçonneuse donne le départ. À droite, là où l'adversaire posera son
- * plateau, la carte du wagon-restaurant : les places réservées et les six
- * réglages du match (R15), que l'hôte coche et que l'invité lit.
+ * Même wagon, même nappe que pendant la partie. À gauche, tout ce qui mène au
+ * départ : le code de la table, les deux places, la poinçonneuse. À droite, la
+ * carte du wagon-restaurant : les six réglages du match (R15), que l'hôte coche
+ * et que l'invité lit.
  *
  * Par la fenêtre, le quai de la gare de l'Est : le train n'est pas parti.
  */
 
-import { useState, type CSSProperties, type JSX, type ReactNode } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
 import {
   countCodes,
@@ -26,7 +24,6 @@ import {
   applyOption,
   BOT_LEVEL_CHOICES,
   choiceBlockedBy,
-  colourOf,
   COLONNES_CHOICES,
   COULEURS_CHOICES,
   ESSAIS_CHOICES,
@@ -41,9 +38,7 @@ import { invitationLink } from '../lib/router.js';
 import { selectMe, useStore } from '../lib/store.js';
 import { Carnet } from './Carnet.js';
 import { Fiche } from './Fiche.js';
-import { mesures, PLATEAU_MOI } from './geometrie.js';
 import { Palettes } from './Palettes.js';
-import { Plateau } from './Plateau.js';
 import { Wagon } from './Wagon.js';
 
 export function SalonTrain({ room }: { room: RoomView }): JSX.Element {
@@ -53,7 +48,6 @@ export function SalonTrain({ room }: { room: RoomView }): JSX.Element {
   const isHost = me?.isHost ?? false;
   const options = room.options;
   const canStart = room.players.length === room.minPlayers;
-  const autre = room.players.find((p) => p.id !== playerId);
   const [copie, setCopie] = useState(false);
 
   const set = (patch: Partial<RoomOptions>) => {
@@ -76,81 +70,14 @@ export function SalonTrain({ room }: { room: RoomView }): JSX.Element {
 
   return (
     <Wagon roule={false} label="Le salon : le wagon-restaurant, à quai">
-      <p className="tag tag--moi">
-        Votre plateau : <b>{options.essais} rangées</b> de {options.colonnes} fiches
-      </p>
-      <Plateau
-        qui="moi"
-        label="Votre plateau, prêt pour le match"
-        attempts={[]}
-        allowed={options.essais}
-        options={options}
-        mesures={mesures(options.essais, options.colonnes)}
-        latestIndex={null}
-        crackedIndex={null}
-        logement={{
-          code: null,
-          volet: { texte: autre ? `CODE DE ${autre.name.toUpperCase().slice(0, 12)}` : 'CODE ADVERSE', ouvert: false },
-          legende: 'Caché jusqu’à la fin de la manche',
-        }}
-        style={{ left: PLATEAU_MOI.x, top: PLATEAU_MOI.y }}
-      />
-
-      <div className="reserve reserve--apercu" role="group" aria-label="La réserve du match" style={{ '--n': options.couleurs } as CSSProperties}>
-        {Array.from({ length: options.couleurs }, (_, c) => (
-          <span key={c} className="choix">
-            <Fiche colour={c} />
-            <span className="choix-nom">{colourOf(c).name}</span>
-            <kbd>{c + 1}</kbd>
-          </span>
-        ))}
-      </div>
-
-      <div className="chevalet chevalet--salon" role="group" aria-label={`Table ${room.code}`}>
-        <div className="chevalet-t">TABLE RÉSERVÉE</div>
-        <Palettes texte={room.code} className="vl-code" delai={150} pas={90} label={`Code de la table : ${room.code}`} />
-        <div className="chevalet-boutons">
+      <div className="salon-depart">
+        <section className="chevalet chevalet--salon" aria-label={`Table ${room.code}`}>
+          <p>Code de la table</p>
+          <Palettes texte={room.code} className="vl-code" delai={150} pas={90} label={`Code de la table : ${room.code}`} />
           <button type="button" className="bouton-nappe" onClick={() => void copier()}>
             {copie ? 'Lien copié' : 'Copier l’invitation'}
           </button>
-        </div>
-      </div>
-      <p className="consigne" role="status">
-        {isHost
-          ? canStart
-            ? (
-                <>
-                  Tout le monde est à bord : <em>donnez le départ</em>.
-                </>
-              )
-            : (
-                <>
-                  Il manque un voyageur : <em>invitez</em>, ou installez un robot.
-                </>
-              )
-          : canStart
-            ? 'Tout est prêt : l’hôte va donner le départ.'
-            : 'En attente d’un second voyageur…'}
-      </p>
-      <button
-        type="button"
-        className={`poincon${isHost && canStart ? ' poincon--pret' : ''}`}
-        disabled={!isHost || !canStart}
-        onClick={() => void startGame()}
-        aria-label={isHost ? 'Lancer le match' : 'En attente du départ'}
-      >
-        <span className="poincon-corps" />
-        <span className="poincon-lib">{isHost ? 'Départ' : 'En attente'}</span>
-        <span className="poincon-sous">{isHost ? (canStart ? 'lancer le match' : 'il manque un voyageur') : 'du départ'}</span>
-        <span className="poincon-dent" aria-hidden="true" />
-      </button>
-
-      <section className="carte" aria-label="La carte du wagon-restaurant">
-        <header className="carte-tete">
-          <span className="carte-cie">Wagon-restaurant</span>
-          <h2>La carte du match</h2>
-          <span className="carte-qui">{isHost ? 'vous réglez la partie' : 'réglée par l’hôte'}</span>
-        </header>
+        </section>
 
         <div className="carte-places" role="group" aria-label="Les places réservées">
           {Array.from({ length: room.maxPlayers }, (_, seat) => (
@@ -163,6 +90,33 @@ export function SalonTrain({ room }: { room: RoomView }): JSX.Element {
             />
           ))}
         </div>
+
+        <button
+          type="button"
+          className={`poincon${isHost && canStart ? ' poincon--pret' : ''}`}
+          disabled={!isHost || !canStart}
+          onClick={() => void startGame()}
+          aria-label={isHost ? 'Lancer le match' : 'En attente du départ'}
+        >
+          <span className="poincon-corps" />
+          <span className="poincon-lib">{isHost ? 'Donner le départ' : 'En attente'}</span>
+          <span className="poincon-sous" role="status">
+            {canStart
+              ? isHost
+                ? 'tout le monde est à bord'
+                : 'l’hôte va donner le départ'
+              : isHost
+                ? 'il manque un voyageur : invitez, ou prenez un robot'
+                : 'il manque un second voyageur'}
+          </span>
+        </button>
+      </div>
+
+      <section className="carte" aria-label="La carte du wagon-restaurant">
+        <header className="carte-tete">
+          <h2>La carte du match</h2>
+          <span className="carte-qui">{isHost ? 'vous réglez la partie' : 'réglée par l’hôte'}</span>
+        </header>
 
         <Choix
           titre={OPTION_COPY.mode.label}
@@ -221,11 +175,16 @@ export function SalonTrain({ room }: { room: RoomView }): JSX.Element {
             </small>
           </span>
         </label>
-        <p className="carte-total">
-          <span>Codes possibles</span>
-          <b>{formatCount(countCodes(options))}</b>
-          <span>en {options.essais} essais</span>
-        </p>
+        <div className="carte-total">
+          <span className="carte-fiches" role="group" aria-label="Les couleurs du match">
+            {Array.from({ length: options.couleurs }, (_, c) => (
+              <Fiche key={c} colour={c} />
+            ))}
+          </span>
+          <p>
+            <b>{formatCount(countCodes(options))}</b> codes possibles, en {options.essais} essais
+          </p>
+        </div>
       </section>
 
       <Carnet

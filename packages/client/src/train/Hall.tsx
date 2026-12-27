@@ -1,18 +1,16 @@
 /**
  * L'accueil : le hall de la gare de l'Est, 20 h 04.
  *
- * Le grand tableau des départs à palettes : le titre tombe palette par
- * palette, chaque choix est un train au départ, et le code d'une table se tape
- * directement dans les palettes de la ligne « Rejoindre ». Dessous, le billet
- * en carton (le pseudo s'écrit dessus), le composteur orange et l'horloge du
- * quai. L'affiche « Avis aux voyageurs » apprend la seule règle qui compte :
- * le verdict dit combien, jamais où.
+ * Le grand tableau des départs : le titre tombe palette par palette, chaque
+ * choix est un train au départ, et le code d'une table se tape
+ * directement dans les palettes de la ligne « Rejoindre ». Les volets sont
+ * pour l'enseigne et le code ; ce qu'on choisit est écrit en vrai texte.
+ * Dessous, le billet en carton (le pseudo s'écrit dessus), le composteur orange
+ * et l'horloge du quai. L'affiche « Avis aux voyageurs » apprend, sans défiler,
+ * la seule règle qui compte : le verdict dit combien, jamais où.
  *
  * Partir, c'est composter : le billet se poinçonne, file dans le composteur,
  * et l'on monte dans le wagon-restaurant — le salon.
- *
- * Deux dispositions, le même meuble : la scène 16:9 mise à l'échelle, et une
- * colonne au téléphone (`compact`).
  */
 
 import { LienArcade } from '@tombp/arcade';
@@ -32,16 +30,37 @@ import { Scene } from './Wagon.js';
 
 type Ligne = 'ouvrir' | 'rejoindre' | 'robot';
 
-const LIGNES: readonly { id: Ligne; heure: string; voie: string; obs: string; detail: string }[] = [
-  { id: 'ouvrir', heure: '20:05', voie: 'A', obs: 'À l’heure', detail: 'vous réglez la partie' },
-  { id: 'rejoindre', heure: '20:12', voie: 'B', obs: 'Tapez le code', detail: 'quatre lettres, puis Entrée' },
-  { id: 'robot', heure: '20:20', voie: 'C', obs: 'Sans arrêt', detail: 'un robot vous attend au salon' },
+const LIGNES: readonly { id: Ligne; heure: string; voie: string; titre: string; detail: string; bouton: string }[] = [
+  {
+    id: 'ouvrir',
+    heure: '20:05',
+    voie: 'A',
+    titre: 'Ouvrir une table',
+    detail: 'Vous réglez la partie, un ami vous rejoint avec le code',
+    bouton: 'Ouvrir une table',
+  },
+  {
+    id: 'rejoindre',
+    heure: '20:12',
+    voie: 'B',
+    titre: 'Rejoindre une table',
+    detail: 'Tapez les quatre lettres reçues, puis Entrée',
+    bouton: 'Rejoindre la table',
+  },
+  {
+    id: 'robot',
+    heure: '20:20',
+    voie: 'C',
+    titre: 'Jouer contre le robot',
+    detail: 'Trois niveaux, il vous attend au salon',
+    bouton: 'Jouer contre le robot',
+  },
 ];
 
 /** Le code montré sur l'affiche : quatre fiches, quatre formes. */
 const EXEMPLE = [0, 2, 4, 1];
 
-export function Hall({ initialCode, compact }: { initialCode: string; compact: boolean }): JSX.Element {
+export function Hall({ initialCode }: { initialCode: string }): JSX.Element {
   const [name, setName] = useState(loadName);
   const [code, setCode] = useState(initialCode.toUpperCase().slice(0, CODE_LENGTH));
   const [choisie, setChoisie] = useState<Ligne>(initialCode ? 'rejoindre' : 'ouvrir');
@@ -108,19 +127,13 @@ export function Hall({ initialCode, compact }: { initialCode: string; compact: b
     void partir(choisie);
   };
 
-  const codeAffiche = `REJOINDRE ${code.padEnd(CODE_LENGTH, '·')}`;
-
   const contenu = (
-    <div className={`hall${compact ? ' hall--compact' : ''}`} data-etape={etape}>
-      {!compact && (
-        <>
-          <div className="hall-verriere" aria-hidden="true" />
-          <div className="hall-mur" aria-hidden="true" />
-          <div className="hall-sol" aria-hidden="true" />
-          <div className="hall-rayons" aria-hidden="true" />
-          <Poussiere />
-        </>
-      )}
+    <div className="hall" data-etape={etape}>
+      <div className="hall-verriere" aria-hidden="true" />
+      <div className="hall-mur" aria-hidden="true" />
+      <div className="hall-sol" aria-hidden="true" />
+      <div className="hall-rayons" aria-hidden="true" />
+      <Poussiere />
 
       <div className="hall-coin hall-coin--g">
         <LienArcade id="TBP-004" className="plaque plaque--arcade" />
@@ -128,32 +141,17 @@ export function Hall({ initialCode, compact }: { initialCode: string; compact: b
       <Carnet className="hall-coin hall-coin--d" />
 
       <form className="tableau" onSubmit={surSoumettre} aria-label="Tableau des départs">
-        <div className="tableau-tete" aria-hidden="true">
-          <span>Départ</span>
-          <span>Destination</span>
-          <span>Voie</span>
-          <span>Observations</span>
-        </div>
         <h1 className="tableau-titre">
           <Palettes texte="MASTOMMIND" className="vl-titre" delai={200} pas={70} label="MastomMind" />
         </h1>
-        <p className="tableau-sous">
-          <Palettes
-            texte={compact ? 'LE MASTERMIND À DEUX' : 'LE MASTERMIND À DEUX, EN MÊME TEMPS'}
-            className="vl-sous"
-            delai={700}
-            pas={22}
-            label="Le Mastermind à deux, en même temps"
-          />
-        </p>
+        <p className="tableau-sous">Cassez son code avant qu’il casse le vôtre</p>
 
+        <p className="tableau-tete" id="tableau-consigne">
+          <b>Choisissez votre départ</b>
+          <span>un clic, ou les flèches et Entrée</span>
+        </p>
         {LIGNES.map((ligne, index) => {
-          const destination =
-            ligne.id === 'ouvrir' ? 'OUVRIR UNE TABLE' : ligne.id === 'robot' ? 'CONTRE LE ROBOT' : codeAffiche;
-          const libelle =
-            ligne.id === 'rejoindre'
-              ? `Rejoindre une table${code.length === CODE_LENGTH ? ` : ${code}` : ''}, départ ${ligne.heure.replace(':', ' h ')}`
-              : `${ligne.id === 'ouvrir' ? 'Ouvrir une table' : 'Jouer contre le robot'}, départ ${ligne.heure.replace(':', ' h ')}`;
+          const h = ligne.heure.replace(':', ' h ');
           return (
             <div key={ligne.id} className={`ligne${choisie === ligne.id ? ' ligne--choisie' : ''}`}>
               <button
@@ -162,50 +160,56 @@ export function Hall({ initialCode, compact }: { initialCode: string; compact: b
                 }}
                 type="button"
                 className="ligne-bouton"
-                aria-label={libelle}
+                aria-current={choisie === ligne.id ? 'true' : undefined}
+                aria-label={`${ligne.titre}${
+                  ligne.id === 'rejoindre' && code.length === CODE_LENGTH ? ` : ${code}` : ''
+                }, départ ${h}`}
                 onClick={() => void partir(ligne.id)}
                 onKeyDown={(event) => surTouche(event, index)}
               />
               <span className="ligne-lampe" aria-hidden="true" />
-              <Palettes texte={ligne.heure} className="vl-ligne" delai={900 + index * 60} pas={30} label={ligne.heure} />
-              <Palettes
-                texte={destination}
-                className="vl-ligne ligne-dest"
-                delai={960 + index * 60}
-                pas={30}
-                largeur={16}
-                label={destination}
-                curseur={ligne.id === 'rejoindre' ? 10 + Math.min(code.length, CODE_LENGTH - 1) : null}
-              />
-              <Palettes texte={ligne.voie} className="vl-ligne ligne-voie" delai={1100 + index * 60} pas={30} />
-              <span className="ligne-obs">
-                {ligne.obs}
+              <span className="ligne-heure" aria-hidden="true">
+                {h}
+              </span>
+              <span className="ligne-dest" aria-hidden="true">
+                <b>{ligne.titre}</b>
                 <small>{ligne.detail}</small>
               </span>
               {ligne.id === 'rejoindre' && (
-                <input
-                  ref={champCode}
-                  className="ligne-code"
-                  value={code}
-                  onChange={(event) => surCode(event.target.value)}
-                  onFocus={() => setChoisie('rejoindre')}
-                  maxLength={CODE_LENGTH}
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                  aria-label="Code de la table"
-                  placeholder="ABCD"
-                />
+                <span className="ligne-saisie">
+                  <Palettes
+                    texte={code.padEnd(CODE_LENGTH, '·')}
+                    className="vl-saisie"
+                    label={`Code tapé : ${code === '' ? 'aucun' : code}`}
+                    curseur={Math.min(code.length, CODE_LENGTH - 1)}
+                  />
+                  <input
+                    ref={champCode}
+                    className="ligne-code"
+                    value={code}
+                    onChange={(event) => surCode(event.target.value)}
+                    onFocus={() => setChoisie('rejoindre')}
+                    maxLength={CODE_LENGTH}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    aria-label="Code de la table"
+                  />
+                </span>
               )}
+              <span className="ligne-voie" aria-hidden="true">
+                Voie {ligne.voie}
+              </span>
             </div>
           );
         })}
 
-        <div className="tableau-info" aria-label="Information voyageurs">
+        {/* L'ambiance du quai, et rien d'autre : la règle, elle, ne défile pas. */}
+        <div className="tableau-info" aria-hidden="true">
           <span>
-            Information voyageurs : chacun cache un code, chacun cherche celui de l’autre, en même temps.{' '}
-            <b>Le verdict dit combien, jamais où.</b> Un pion noir : bonne couleur, bonne place. Un blanc :
-            bonne couleur, mauvaise place. Le premier qui casse le code gagne la manche.
+            Le train de nuit pour Mastommind partira à l’heure. Éloignez-vous de la bordure du quai. Le
+            wagon-restaurant vous attend en tête de train. Gardez votre code pour vous, les murs de la gare ont des
+            oreilles.
           </span>
         </div>
         <button type="submit" className="sr-only">
@@ -238,7 +242,7 @@ export function Hall({ initialCode, compact }: { initialCode: string; compact: b
           />
         </label>
         <div className="billet-ln billet-classe">
-          2<sup>e</sup> cl. — valable pour un duel, 10 essais
+          Valable pour un duel, 10 essais
         </div>
         {rappel && (
           <p className="billet-rappel" role="status">
@@ -246,7 +250,6 @@ export function Hall({ initialCode, compact }: { initialCode: string; compact: b
           </p>
         )}
         <div className="billet-prix">0,00 F</div>
-        <div className="billet-num">N° 004 1312</div>
         <div className="billet-trous" aria-hidden="true">
           <i />
           <i />
@@ -266,9 +269,7 @@ export function Hall({ initialCode, compact }: { initialCode: string; compact: b
           <svg className="composteur-fleche" viewBox="0 0 40 40" aria-hidden="true">
             <path d="M20 34 6 18h9V6h10v12h9z" />
           </svg>
-          <span className="composteur-choix">
-            {choisie === 'ouvrir' ? 'Voie A : ouvrir' : choisie === 'robot' ? 'Voie C : robot' : 'Voie B : rejoindre'}
-          </span>
+          <span className="composteur-choix">{LIGNES.find((l) => l.id === choisie)?.bouton}</span>
         </span>
       </button>
 
@@ -276,25 +277,24 @@ export function Hall({ initialCode, compact }: { initialCode: string; compact: b
 
       <aside className="avis" aria-label="Avis aux voyageurs">
         <b className="avis-titre">Avis aux voyageurs</b>
-        <span className="avis-code">
-          {EXEMPLE.map((c, i) => (
-            <Fiche key={i} colour={c} />
-          ))}
-        </span>
-        <span className="avis-verdict">
+        <p>Chacun cache un code et cherche celui de l’autre. À chaque essai, un verdict :</p>
+        <div className="avis-exemple">
+          <span className="avis-code">
+            {EXEMPLE.map((c, i) => (
+              <Fiche key={i} colour={c} />
+            ))}
+          </span>
           <Marques mark={{ exact: 2, colour: 1 }} colonnes={4} />
-        </span>
+        </div>
         <p>
-          Deux bien placées, une de la bonne couleur mais mal placée. Le verdict dit <strong>combien</strong>,
-          jamais <strong>où</strong> : à vous de déduire.
+          2 bien placées, 1 de la bonne couleur mais mal placée. Il dit <strong>combien</strong>, jamais{' '}
+          <strong>où</strong>.
         </p>
       </aside>
 
-      {!compact && <p className="hall-pied">Choisissez un départ : clic, ou flèches et Entrée.</p>}
     </div>
   );
 
-  if (compact) return <div className="hall-defile">{contenu}</div>;
   return (
     <Scene className="scene-hall" label="Le hall de la gare">
       {contenu}
@@ -339,9 +339,6 @@ function Horloge(): JSX.Element {
     <div className="horloge" role="img" aria-label={`Horloge du quai : ${String(h)} h ${String(m).padStart(2, '0')}`}>
       <svg viewBox="0 0 250 250" aria-hidden="true">
         {traits}
-        <text x="125" y="170" textAnchor="middle" className="horloge-gare">
-          gare de l’Est
-        </text>
         <line
           x1="125"
           y1="125"

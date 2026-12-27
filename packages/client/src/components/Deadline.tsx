@@ -55,8 +55,8 @@ export function Deadline({
   if (compact) {
     return (
       <span
-        className="tnum rounded-lg px-2 py-0.5 text-xs font-bold"
-        style={{ color: tone, background: 'rgb(8 10 13 / 0.6)', boxShadow: `inset 0 0 0 1px ${tone}` }}
+        className="minuterie"
+        style={{ color: tone }}
         role="timer"
         aria-label={`${label} : ${formatCountdown(remaining)}`}
       >
@@ -66,24 +66,21 @@ export function Deadline({
   }
 
   return (
-    <div className="flex w-full flex-col gap-1" role="timer" aria-label={label}>
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="hud">{label}</span>
+    <div className="echeance" role="timer" aria-label={label}>
+      <span className="echeance-ligne">
+        {label}
         <motion.span
-          className="tnum text-sm font-bold"
+          className="minuterie"
           style={{ color: tone }}
           animate={urgent ? { scale: [1, 1.12, 1] } : { scale: 1 }}
           transition={urgent ? { duration: 1, repeat: Infinity } : { duration: 0.2 }}
         >
           {formatCountdown(remaining)}
         </motion.span>
-      </div>
-      <div className="h-1 w-full overflow-hidden rounded-full" style={{ background: 'rgb(8 10 13 / 0.7)' }}>
-        <div
-          className="h-full rounded-full transition-[width] duration-200 ease-linear"
-          style={{ width: `${String(Math.round((1 - ratio) * 100))}%`, background: tone, boxShadow: `0 0 10px -2px ${tone}` }}
-        />
-      </div>
+      </span>
+      <span className="echeance-barre">
+        <span style={{ transform: `scaleX(${(1 - ratio).toFixed(3)})`, background: tone }} />
+      </span>
     </div>
   );
 }

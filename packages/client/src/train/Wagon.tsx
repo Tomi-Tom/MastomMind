@@ -2,7 +2,7 @@
  * La scène 16:9 et le wagon-restaurant, décor commun du salon et de la table.
  *
  * Le salon et la partie se tiennent dans le même wagon, à la même table : la
- * nappe, la fenêtre, la lampe et les plateaux ne bougent pas d'un écran à
+ * nappe, la fenêtre et la lumière ne bougent pas d'un écran à
  * l'autre. Seule la fenêtre change : au salon, le train attend à quai (gare de
  * l'Est, 20 h 05) ; dès que le match part, le paysage défile.
  *
@@ -46,7 +46,7 @@ export function Scene({
 }
 
 /** La nappe peinte, recopiée depuis la peinture gardée pour la page. */
-function Nappe(): JSX.Element {
+function Nappe({ miroir = '' }: { miroir?: '' | 'bas' | 'g' | 'd' }): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     let annule = false;
@@ -56,7 +56,10 @@ function Nappe(): JSX.Element {
       if (annule || src === null || c === null) return;
       c.width = src.width;
       c.height = src.height;
-      c.getContext('2d')?.drawImage(src, 0, 0);
+      const x = c.getContext('2d');
+      x?.drawImage(src, 0, 0);
+      // Le reflet du bas ne répète pas le monogramme : un pan uni le recouvre.
+      if (miroir === 'bas') x?.drawImage(src, 700, 0, 120, src.height, 900, 0, 120, src.height);
       document.documentElement.dataset.nappe = 'cuite';
     };
     // Le monogramme est en Antonio : on attend la police, sans bloquer.
@@ -67,8 +70,8 @@ function Nappe(): JSX.Element {
     return () => {
       annule = true;
     };
-  }, []);
-  return <canvas ref={ref} className="wg-nappe" width={1920} height={NAPPE_H} aria-hidden="true" />;
+  }, [miroir]);
+  return <canvas ref={ref} className={`wg-nappe${miroir === '' ? '' : ` wg-nappe--${miroir}`}`} width={1920} height={NAPPE_H} aria-hidden="true" />;
 }
 
 export interface WagonProps {
@@ -85,9 +88,19 @@ export function Wagon({ roule, cache = false, children, label }: WagonProps): JS
   useEffect(() => texturesWagon(), []);
   const vivant = mouvement === 'plein' && palier !== 'bas' && roule;
 
+  const { ox, oy } = useCadre();
+
   return (
     <Scene className={`wagon${cache ? ' wagon--cache' : ''}`} label={label}>
+      <div className="wg-mur" aria-hidden="true" />
       <Nappe />
+      {oy > 1 && <Nappe miroir="bas" />}
+      {ox > 1 && (
+        <>
+          <Nappe miroir="g" />
+          <Nappe miroir="d" />
+        </>
+      )}
       {vivant && (
         <div className="wg-ombres" aria-hidden="true">
           <i />
@@ -110,14 +123,8 @@ export function Wagon({ roule, cache = false, children, label }: WagonProps): JS
       </div>
       <div className="wg-plaque" aria-hidden="true">
         Il est dangereux de se pencher au dehors
-        <i>E pericoloso sporgersi</i>
       </div>
       <div className={`wg-tremble${vivant && palier === 'haut' ? ' wg-tremble--rails' : ''}`}>
-        <div className="wg-lampe" aria-hidden="true">
-          <div className="wg-abat" />
-        </div>
-        <div className="wg-carafe" aria-hidden="true" />
-        <div className="wg-verre" aria-hidden="true" />
         {children}
       </div>
     </Scene>

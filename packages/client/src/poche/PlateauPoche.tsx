@@ -2,18 +2,19 @@
  * Le plateau de voyage, tenu dans la main.
  *
  * Les rangées sont ancrées **en bas** : la dernière jouée est toujours juste
- * au-dessus du billet qu'on compose, et les précédentes remontent. Les trous
- * encore vides, en haut, sont les essais qui restent. Toute la partie tient
- * sans défiler : la hauteur d'une rangée se déduit de la place disponible.
+ * au-dessus du billet qu'on compose, et les précédentes remontent. Une rangée
+ * jouée est un billet clair, le plus grand possible ; les essais qui restent,
+ * en haut, se serrent pour lui laisser la place. Toute la partie tient sans
+ * défiler : la hauteur d'une rangée se déduit de la place disponible.
  */
 
-import { useEffect, useRef, type CSSProperties, type JSX } from 'react';
+import { useEffect, useRef, type CSSProperties, type JSX, type ReactNode } from 'react';
 
 import type { Attempt } from '@mastommind/engine';
 
 import { colourLabel } from '../anim/tokens.js';
 import { revelation, tempoAffichage } from '../lib/tempo.js';
-import { Fiche, Marques } from '../train/Fiche.js';
+import { Fiche, Marques, TitresVerdict } from '../train/Fiche.js';
 
 export interface PlateauPocheProps {
   label: string;
@@ -25,7 +26,7 @@ export interface PlateauPocheProps {
   /** La dernière rangée a cassé le code. */
   casse: boolean;
   /** Le code cherché : son volet, et ce qu'il y a dessous s'il est ouvert. */
-  volet: { titre: string; code: readonly number[] | null; note: string };
+  volet: { titre: string; code: readonly number[] | null; note: ReactNode };
 }
 
 export function PlateauPoche({
@@ -47,10 +48,10 @@ export function PlateauPoche({
   }, [attempts.length]);
 
   return (
-    <section className="pk-plateau" aria-label={label} style={{ '--n': allowed, '--cols': colonnes } as CSSProperties}>
+    <section className="pk-plateau" aria-label={label} data-colonnes={colonnes} style={{ '--n': allowed, '--j': attempts.length, '--cols': colonnes } as CSSProperties}>
       <header className="pk-volet">
         <span className={`pk-volet-code${volet.code === null ? '' : ' est-ouvert'}`}>
-          {volet.titre}
+          <span className="pk-volet-titre">{volet.titre}</span>
           {volet.code !== null && (
             <span className="pk-volet-fiches">
               {volet.code.map((c, i) => (
@@ -59,7 +60,9 @@ export function PlateauPoche({
             </span>
           )}
         </span>
-        <span className="pk-volet-note">{volet.note}</span>
+        {/* Le code ouvert prend la place de la note. */}
+        <span className="pk-volet-note">{volet.code === null && volet.note}</span>
+        <TitresVerdict />
       </header>
       <div className="pk-cadre" ref={cadre}>
         <ol className="pk-rangs">

@@ -1,6 +1,6 @@
 /**
  * Le niveau du robot, sur la carte du wagon-restaurant (et dans le salon
- * souple) : `PlayerInfo.botLevel` se lit, et l'hôte le change par
+ * tenu dans la main) : `PlayerInfo.botLevel` se lit, et l'hôte le change par
  * `room:bot-level`.
  */
 
@@ -71,7 +71,7 @@ describe('les libellés des niveaux', () => {
 
 describe.each([
   ['la carte du wagon-restaurant', (room: RoomView) => render(<SalonTrain room={room} />)],
-  ['le salon souple', (room: RoomView) => render(<Lobby room={room} />)],
+  ['le salon tenu dans la main', (room: RoomView) => render(<Lobby room={room} />)],
 ])('%s', (_nom, rendre) => {
   it('montre le niveau du robot et laisse l’hôte le changer', () => {
     useStore.setState({ playerId: 'p1' });

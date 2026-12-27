@@ -7,9 +7,9 @@
  *
  * Le verdict, ce sont des pions noirs (bonne couleur, bonne place) et blancs
  * (bonne couleur, mauvaise place), groupés à part et triés — jamais alignés
- * sur les colonnes (R33) — puis deux petites palettes chiffrées qui disent les
- * deux nombres. L'audit jugeait illisibles les pastilles de 9 px : ici une
- * marque fait de 18 à 24 px, et les nombres la doublent.
+ * sur les colonnes (R33) — puis deux chiffres francs, chacun sous son titre
+ * (`TitresVerdict`) : « bien placés », « mal placés ». Un zéro n'est pas une
+ * pastille : on ne voit de loin que ce qui compte.
  */
 
 import type { CSSProperties, JSX } from 'react';
@@ -17,7 +17,7 @@ import type { CSSProperties, JSX } from 'react';
 import { PACE, type Mark } from '@mastommind/engine';
 
 import { colourLabel, colourOf } from '../anim/tokens.js';
-import { SHAPE_PATH } from '../components/ColourChip.js';
+import { SHAPE_PATH } from '../components/formes.js';
 import { markCounts, markSentence, pegsOf } from '../lib/duel.js';
 import { revelation, tempoAffichage } from '../lib/tempo.js';
 
@@ -93,10 +93,32 @@ export function Marques({
           aria-hidden="true"
           style={{ '--at': ms(r?.countAt), '--pop': ms(r?.countPopMs ?? PACE.countPopMs) } as CSSProperties}
         >
-          <b className="compte-noir">{counts.exact}</b>
-          <b className="compte-blanc">{counts.colour}</b>
+          <b className="compte-noir" data-nul={counts.exact === 0 ? '' : undefined}>
+            {counts.exact}
+          </b>
+          <b className="compte-blanc" data-nul={counts.colour === 0 ? '' : undefined}>
+            {counts.colour}
+          </b>
         </span>
       )}
+    </span>
+  );
+}
+
+/** Les titres des deux chiffres du verdict : ils se passent de légende. */
+export function TitresVerdict(): JSX.Element {
+  return (
+    <span className="titres-verdict" aria-hidden="true">
+      <span>
+        bien
+        <br />
+        placés
+      </span>
+      <span>
+        mal
+        <br />
+        placés
+      </span>
     </span>
   );
 }

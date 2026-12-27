@@ -93,7 +93,7 @@ function Manche({ room, game, syncing, commandes, local, onFermer }: ArriveesPoc
         <h2>
           <Enseigne texte={haut} max={46} delai={60} pas={60} />
         </h2>
-        <Enseigne texte={bas} max={26} delai={420} pas={25} />
+        <p className="pk-arrivee-sous">{bas}</p>
         <div className="pk-arrivee-code">
           <span>Le code de {foeName}</span>
           <CodeEnPalettes code={game.codes[foe] ?? null} colonnes={game.options.colonnes} delai={700} />

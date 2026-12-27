@@ -19,7 +19,6 @@ import { CODE_LENGTH, goToLocal } from '../lib/router.js';
 import { vibrer } from '../lib/telephone.js';
 import { Carnet } from '../train/Carnet.js';
 import { Fiche, Marques } from '../train/Fiche.js';
-import { Palettes } from '../train/Palettes.js';
 import { texturesHall } from '../train/textures.js';
 import { Enseigne } from './Enseigne.js';
 import { Feuille } from './Feuille.js';
@@ -28,10 +27,10 @@ import { usePoussee } from './usePoussee.js';
 type Ligne = 'ouvrir' | 'rejoindre' | 'robot' | 'local';
 
 const LIGNES: readonly { id: Ligne; destination: string; detail: string; bouton: string }[] = [
-  { id: 'ouvrir', destination: 'OUVRIR UNE TABLE', detail: 'Chacun le sien : vous invitez, il rejoint', bouton: 'Ouvrir une table' },
-  { id: 'rejoindre', destination: 'REJOINDRE', detail: 'Avec le code reçu', bouton: 'Rejoindre la table' },
-  { id: 'robot', destination: 'CONTRE LE ROBOT', detail: 'Trois niveaux, sans attendre personne', bouton: 'Jouer contre le robot' },
-  { id: 'local', destination: 'UN SEUL TÉLÉPHONE', detail: 'À deux, on se le passe. Même sans réseau', bouton: 'Jouer à deux ici' },
+  { id: 'ouvrir', destination: 'Ouvrir une table', detail: 'Vous invitez, il rejoint', bouton: 'Ouvrir une table' },
+  { id: 'rejoindre', destination: 'Rejoindre', detail: 'Avec le code reçu', bouton: 'Rejoindre la table' },
+  { id: 'robot', destination: 'Contre le robot', detail: 'Trois niveaux, tout de suite', bouton: 'Jouer contre le robot' },
+  { id: 'local', destination: 'Un seul téléphone', detail: 'À deux, on se le passe', bouton: 'Jouer à deux ici' },
 ];
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -110,7 +109,7 @@ export function HallPoche({ initialCode }: { initialCode: string }): JSX.Element
         </h1>
         <p className="pk-tableau-sous">Cassez son code avant qu’il casse le vôtre</p>
         <div className="pk-lignes" role="radiogroup" aria-label="Départs">
-          {LIGNES.map((l, i) => (
+          {LIGNES.map((l) => (
             <div key={l.id} className={`pk-ligne${choisie === l.id ? ' est-choisie' : ''}`}>
               <button
                 type="button"
@@ -126,7 +125,7 @@ export function HallPoche({ initialCode }: { initialCode: string }): JSX.Element
               >
                 <span className="pk-ligne-lampe" aria-hidden="true" />
                 <span className="pk-ligne-texte" aria-hidden="true">
-                  <Palettes texte={l.destination} className="pk-destination" delai={500 + i * 80} pas={22} />
+                  <b>{l.destination}</b>
                   <small>{l.detail}</small>
                 </span>
               </button>
@@ -212,8 +211,8 @@ export function HallPoche({ initialCode }: { initialCode: string }): JSX.Element
               <Marques mark={{ exact: 2, colour: 1 }} colonnes={4} />
             </div>
             <p>
-              <b>Pion noir :</b> bonne couleur, bonne place. <b>Pion blanc :</b> bonne couleur, mauvaise place. Ici, deux
-              bien placées et une mal placée.
+              <b>Sur fond noir :</b> bonne couleur, bonne place. <b>Sur fond blanc :</b> bonne couleur, mauvaise place.
+              Ici, deux bien placées et une mal placée.
             </p>
             <p>
               Le verdict dit <strong>combien</strong>, jamais <strong>où</strong> : à vous de déduire. Le premier qui

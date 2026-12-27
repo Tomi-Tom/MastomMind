@@ -1,9 +1,9 @@
 /**
  * Le jeu de voyage en bakélite : un plateau de rangées, et son volet.
  *
- * Les rangées se remplissent de bas en haut, comme sur un vrai plateau. Le
- * plateau a toujours la hauteur des essais accordés : les rangées vides disent
- * combien il en reste. En haut, le logement du code :
+ * Les rangées se remplissent de bas en haut, comme sur un vrai plateau. Une
+ * rangée jouée est un billet composté, clair sur le bois ; celle qu'on compose
+ * est cernée d'orange ; les vides s'effacent, et disent combien il en reste. En haut, le logement du code :
  * - sur mon plateau, le code que je cherche, sous un volet de bakélite à
  *   charnière, fermé jusqu'à la fin de la manche (R98) — il s'ouvre alors ;
  * - sur celui de l'adversaire, mon propre code, que je connais (R104) ; c'est
@@ -20,7 +20,7 @@ import type { Attempt, RoomOptions } from '@mastommind/engine';
 import { colourLabel } from '../anim/tokens.js';
 import type { Draft } from '../lib/duel.js';
 import { revelation, tempoAffichage } from '../lib/tempo.js';
-import { Fiche, Marques } from './Fiche.js';
+import { Fiche, Marques, TitresVerdict } from './Fiche.js';
 import type { Mesures } from './geometrie.js';
 
 export interface SaisieRang {
@@ -37,13 +37,14 @@ export interface LogementCode {
   saisie?: SaisieRang | undefined;
   /** Mon plateau seulement : le volet, fermé tant que le code est secret. */
   volet?: { texte: string; ouvert: boolean } | undefined;
-  /** Ce qu'on lit à côté du logement. */
-  legende: ReactNode;
 }
 
 export interface PlateauProps {
   qui: 'moi' | 'lui';
   label: string;
+  /** Le haut du plateau : qui cherche quoi, et où il en est. */
+  titre: ReactNode;
+  etat: ReactNode;
   attempts: readonly Attempt[];
   allowed: number;
   options: RoomOptions;
@@ -62,6 +63,8 @@ export interface PlateauProps {
 export function Plateau({
   qui,
   label,
+  titre,
+  etat,
   attempts,
   allowed,
   options,
@@ -81,11 +84,16 @@ export function Plateau({
     '--tg': `${String(mesures.ecart)}px`,
     '--pin': `${String(mesures.pin)}px`,
     '--cols': colonnes,
+    width: mesures.largeur,
     ...style,
   } as CSSProperties;
 
   return (
-    <section className={`plateau plateau--${qui}`} style={vars} aria-label={label}>
+    <section className={`plateau plateau--${qui}`} style={vars} data-colonnes={colonnes} aria-label={label}>
+      <header className="plateau-tete">
+        <h2>{titre}</h2>
+        <p>{etat}</p>
+      </header>
       <Logement colonnes={colonnes} logement={logement} />
       <ol className="rangs" aria-label={`Rangées de ${label.toLowerCase()}`}>
         {rangs.map((index) => {
@@ -122,19 +130,20 @@ export function Plateau({
               <li key="saisie" className="rang rang--courant">
                 <span className="rang-num">{index + 1}</span>
                 <TrousSaisie saisie={saisie} colonnes={colonnes} />
-                <Marques mark={null} colonnes={colonnes} />
+                <span className="rang-ici" aria-hidden="true">
+                  votre rangée
+                </span>
               </li>
             );
           }
           return (
             <li key={`f${String(index)}`} className="rang rang--futur" aria-hidden="true">
-              <span className="rang-num">{index + 1}</span>
+              <span className="rang-num" />
               <span className="trous">
                 {Array.from({ length: colonnes }, (_, column) => (
                   <span key={column} className="trou" />
                 ))}
               </span>
-              <Marques mark={null} colonnes={colonnes} />
             </li>
           );
         })}
@@ -167,7 +176,7 @@ function TrousSaisie({ saisie, colonnes }: { saisie: SaisieRang; colonnes: numbe
 }
 
 function Logement({ colonnes, logement }: { colonnes: number; logement: LogementCode }): JSX.Element {
-  const { code, saisie, volet, legende } = logement;
+  const { code, saisie, volet } = logement;
   const ouvert = volet === undefined || volet.ouvert;
   return (
     <div className={`logement${volet ? ' logement--volet' : ''}${ouvert ? ' logement--ouvert' : ''}`}>
@@ -197,7 +206,7 @@ function Logement({ colonnes, logement }: { colonnes: number; logement: Logement
           {volet.texte}
         </span>
       )}
-      <span className="logement-legende">{legende}</span>
+      <TitresVerdict />
     </div>
   );
 }

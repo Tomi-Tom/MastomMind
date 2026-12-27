@@ -23,7 +23,7 @@ import { useEffect, useRef, useState, type CSSProperties, type JSX } from 'react
 import { opponentOf, type GameView, type RoomView } from '@mastommind/engine';
 
 import { colourLabel, colourOf } from '../anim/tokens.js';
-import { SHAPE_PATH } from '../components/ColourChip.js';
+import { SHAPE_PATH } from '../components/formes.js';
 import { leaveTable, ready, rematch } from '../lib/actions.js';
 import { matchReason, roundReason } from '../lib/duel.js';
 import { useQualite } from '../lib/qualite/index.js';
@@ -105,10 +105,10 @@ export function Quai({ scene }: { scene: CSSProperties }): JSX.Element {
       <div className="tr-scene" style={scene}>
         <svg viewBox="0 0 1920 1080" className="arrivees-rails">
           <g stroke="#3d4450" strokeWidth="6" fill="none">
-            <path d="M960 700 L120 1080" />
-            <path d="M960 700 L1800 1080" />
-            <path d="M960 700 L620 1080" stroke="#5a6170" strokeWidth="10" />
-            <path d="M960 700 L1300 1080" stroke="#5a6170" strokeWidth="10" />
+            <path d="M960 700 L-1560 1840" />
+            <path d="M960 700 L3480 1840" />
+            <path d="M960 700 L-60 1840" stroke="#5a6170" strokeWidth="10" />
+            <path d="M960 700 L1980 1840" stroke="#5a6170" strokeWidth="10" />
           </g>
           <g fill="#1a1e24">
             <rect x="300" y="380" width="14" height="560" />
@@ -191,9 +191,7 @@ function TableauManche({
       <h2 className="grand-gros">
         <Palettes texte={haut} className="vl-gros" delai={60} pas={60} />
       </h2>
-      <p className="grand-moyen">
-        <Palettes texte={bas} className="vl-moyen" delai={420} pas={25} />
-      </p>
+      <p className="grand-moyen">{bas}</p>
       <div className="grand-code">
         <span className="grand-code-lib">Le code de {foeName}</span>
         <CodeEnPalettes code={leSien} colonnes={game.options.colonnes} delai={700} />

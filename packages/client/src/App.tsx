@@ -30,7 +30,6 @@ import { socket } from './lib/socket.js';
 import { Duel } from './screens/Duel.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
-import { useTelephone } from './lib/telephone.js';
 import { Local } from './poche/Local.js';
 import { useTrain } from './train/geometrie.js';
 
@@ -40,9 +39,9 @@ export function App() {
   const game = useStore((state) => state.game);
   const connected = useStore((state) => state.connected);
   const train = useTrain();
-  // Sur un seul téléphone, la table du téléphone sert partout : c'est la même.
   const local = route.name === 'local';
-  const poche = useTelephone() || local;
+  // Sur un seul téléphone, la table du téléphone sert partout : c'est la même.
+  const poche = !train || local;
 
   // Le son est branché ici, une fois, parce qu'il porte sur toute
   // l'application : accroché à `Duel`, il serait perdu à chaque retour au
@@ -145,7 +144,7 @@ export function App() {
     <div
       className="relative grid h-full grid-rows-[auto_1fr]"
       data-app-shell
-      {...(poche ? { 'data-poche': '' } : train ? { 'data-train': '' } : {})}
+      {...(poche ? { 'data-poche': '' } : { 'data-train': '' })}
     >
       <Bandeau />
 
@@ -161,7 +160,7 @@ export function App() {
             exit={{ y: -30 }}
             transition={SPRING.panel}
             data-app-liaison
-            className="fixed inset-x-0 top-0 z-120 py-1.5 text-center font-mono text-xs font-bold"
+            className="fixed inset-x-0 top-0 z-120 annonce py-1.5 text-center font-bold"
             style={{ background: 'var(--danger)', color: '#1a0303' }}
             role="status"
           >
@@ -231,9 +230,9 @@ function NoticeCard({ notice, onDone }: { notice: Notice; onDone: (id: number) =
       animate={{ y: 0, opacity: 1, scale: 1 }}
       exit={{ y: 8, opacity: 0, scale: 0.96 }}
       transition={SPRING.badge}
-      className="pointer-events-auto rounded-xl px-4 py-2.5 text-sm font-semibold"
+      className="pointer-events-auto annonce rounded-xl px-4 py-2.5 font-semibold"
       style={{
-        background: notice.tone === 'error' ? 'var(--danger)' : 'rgb(24 28 34 / 0.94)',
+        background: notice.tone === 'error' ? 'var(--danger)' : '#181c22',
         color: notice.tone === 'error' ? '#1a0303' : 'var(--ink-hi)',
         boxShadow: 'var(--lift-3), inset 0 0 0 1px var(--line-soft)',
       }}
@@ -289,27 +288,18 @@ function AnnouncementCard({
       animate={{ y: 0, opacity: 1, scale: 1 }}
       exit={{ y: -10, opacity: 0, scale: 0.94 }}
       transition={SPRING.badge}
-      className="flex items-center gap-3 rounded-2xl px-4 py-2.5"
+      className="annonce flex items-center gap-3 rounded-2xl px-4 py-2.5"
       style={{
-        background: 'rgb(24 28 34 / 0.94)',
+        background: '#181c22',
         boxShadow: `var(--lift-3), inset 0 0 0 1px ${accent}`,
-        backdropFilter: 'blur(10px)',
       }}
       role="status"
     >
-      {announcement.seat !== null && (
-        <span
-          className="tnum grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold"
-          style={{ color: accent, boxShadow: `inset 0 0 0 1px ${accent}` }}
-        >
-          {announcement.seat + 1}
-        </span>
-      )}
-      <span className="font-mono text-sm font-bold" style={{ color: accent }}>
+      <span className="font-bold" style={{ color: accent }}>
         {announcement.text}
       </span>
       {announcement.detail !== null && (
-        <span className="text-xs" style={{ color: 'var(--ink-lo)' }}>
+        <span style={{ color: 'var(--ink-hi)' }}>
           {announcement.detail}
         </span>
       )}

@@ -1,7 +1,6 @@
 /**
- * La palette du Train de nuit, mesurée aux deux fonds de la disposition
- * souple : le hall de gare (`--steel`, #1b222b) et la bakélite du jeu de
- * voyage (`--bakelite`, #3a2119).
+ * La palette du Train de nuit, mesurée aux deux fonds sombres du jeu : le hall de gare (`--steel`, #1b222b) et la bakélite du jeu de
+ * voyage (`--bakelite`, #4b2d21).
  *
  * La promesse tient dans les deux sens : **chaque couleur qui porte du texte
  * passe WCAG AA sur les deux fonds.** L’alerte de la salle d’écoute
@@ -18,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { ratioContraste } from './contraste.js';
 
 /** Les deux fonds du Train : le hall de gare, la bakélite du jeu de voyage. */
-const FONDS = { hall: '#1b222b', bakelite: '#3a2119' } as const;
+const FONDS = { hall: '#1b222b', bakelite: '#4b2d21' } as const;
 
 /** Tout ce qui a le droit de porter du texte, tel que `styles.css` le déclare. */
 const ENCRES = {

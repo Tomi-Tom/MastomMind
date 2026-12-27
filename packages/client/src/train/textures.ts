@@ -204,7 +204,7 @@ export function texturesWagon(): void {
   const bakelite = champ(256, 256, (i, j) => {
     const n = fbm(i / 40 + fbm(i / 30, j / 30, 3, 8, 8) * 2, j / 90, 4, 7, 3);
     const t = Math.pow(n, 1.6);
-    return [mix(44, 92, t), mix(24, 52, t), mix(17, 34, t)];
+    return [mix(66, 108, t), mix(39, 66, t), mix(28, 46, t)];
   });
   const loin = dessin(1600, 290, (x, w, h) => {
     x.fillStyle = '#6d6283';

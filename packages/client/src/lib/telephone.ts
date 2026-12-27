@@ -1,31 +1,48 @@
 /**
  * Le téléphone : le reconnaître, et se servir de ce qu'il sait faire.
  *
- * « Téléphone » veut dire un doigt **et** un petit écran. Une petite fenêtre
- * d'ordinateur ou une tablette gardent la disposition souple : elles ont la
- * place, ou une souris.
+ * « Téléphone » veut dire un doigt **et** un petit écran. Une tablette debout ou
+ * une petite fenêtre d'ordinateur ont la même table, en plus grand : tout ce que
+ * la scène du Train ne peut pas porter passe par `poche/`.
  */
 
 import { useEffect, useRef, useState } from 'react';
 
 const TELEPHONE = '(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px)';
 
-function lire(): boolean {
+/** Assez large pour deux plateaux côte à côte ; le même seuil que `poche.css`. */
+const GRAND = '(min-width: 700px) and (min-height: 501px)';
+const DOIGT = '(pointer: coarse)';
+
+function lire(requete: string): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia(TELEPHONE).matches;
+  return window.matchMedia(requete).matches;
 }
 
-export function useTelephone(): boolean {
-  const [oui, setOui] = useState(lire);
+function useMedia(requete: string): boolean {
+  const [oui, setOui] = useState(() => lire(requete));
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia(TELEPHONE);
+    const media = window.matchMedia(requete);
     const suivre = () => setOui(media.matches);
     media.addEventListener('change', suivre);
     suivre();
     return () => media.removeEventListener('change', suivre);
-  }, []);
+  }, [requete]);
   return oui;
+}
+
+export function useTelephone(): boolean {
+  return useMedia(TELEPHONE);
+}
+
+export function useGrandEcran(): boolean {
+  return useMedia(GRAND);
+}
+
+/** On joue au doigt : les gestes s'expliquent, pas les touches. */
+export function useDoigt(): boolean {
+  return useMedia(DOIGT);
 }
 
 /** Une vibration brève. L'iPhone l'ignore : elle double toujours un son et un mouvement. */
