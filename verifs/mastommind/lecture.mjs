@@ -22,7 +22,8 @@ for(const k of liste.split(',')){const poche=!!T[k]||k=='tab'||k=='petitpc';cons
    if(i==3){await pose(g.slice(0,2));await p.waitForTimeout(300);await s('5jeu');await pose(g.slice(2))}else await pose(g);
    await p.waitForTimeout(120);await envoi();await p.waitForTimeout(3300);
    const m=await p.evaluate(n=>{const l=[...document.querySelectorAll('[aria-label*="Votre plateau"] .rang--joue .marques,[aria-label*="Plateau de Tom"] .pk-rang:not(.pk-rang--futur) .marques,[data-rang-joue] [data-verdict]')];return l[n]?.getAttribute('aria-label')??null},i);
-   if(m){const n=(m.match(/\d+/g)??[]).map(Number);const e=/aucun|rien/i.test(m)&&!n.length?[0,0]:null;const ex=+(m.match(/(\d+)[^\d]*(bien|bonne place|exact)/i)?.[1]??0),co=+(m.match(/(\d+)[^\d]*(mal|mauvaise)/i)?.[1]??0);reste=reste.filter(x=>{const v=verdict(x,g);return v[0]==ex&&v[1]==co});if(i==0)log.push('  verdict lu : '+m+' reste '+reste.length)}}
+   if(m){const n=(m.match(/\d+/g)??[]).map(Number);const e=/aucun|rien/i.test(m)&&!n.length?[0,0]:null;const ex=+(m.match(/(\d+)[^\d]*(bien|bonne place|exact)/i)?.[1]??0),co=+(m.match(/(\d+)[^\d]*(mal|mauvaise)/i)?.[1]??0);reste=reste.filter(x=>{const v=verdict(x,g);return v[0]==ex&&v[1]==co});if(i==0)log.push('  verdict lu : '+m+' reste '+reste.length)}
+   if(m&&/\b4\b[^\d]*(bien|bonne place|exact)/i.test(m)||reste.length==1&&String(reste[0])==String(g))await p.waitForSelector('.grand,.pk-arrivee',{timeout:15000}).catch(()=>{})}
   await p.waitForTimeout(3200);await s('6fin');
   const c=await p.getByRole('button',{name:/Revoir la table/}).count();if(c){if(poche)await p.tape(p.getByRole('button',{name:/Revoir la table/}));else await p.getByRole('button',{name:/Revoir la table/}).click();await p.waitForTimeout(700);await s('7revoir')}
   const me=p.getByRole('button',{name:'Menu'}).first();if(poche)await p.tape(me);else await me.click();await p.waitForTimeout(400);await s('8menu',{hors:false});

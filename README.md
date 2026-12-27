@@ -94,8 +94,13 @@ reprend la partie après un rechargement. Adresse directe : `#/local`.
 s'affichent sur un tableau des arrivées. Polices Antonio, Encode Sans Semi Condensed et Courier Prime.
 
 Sur grand écran, la scène est dessinée en 1920 × 1080 puis mise à l'échelle
-(`packages/client/src/train/geometrie.ts`). Sous environ 1152 × 648, une disposition souple prend le
-relais : `packages/client/src/lib/viewport.ts` décide de la barre du pouce et des onglets.
+(`packages/client/src/train/geometrie.ts`). Le téléphone, la tablette debout et les petites fenêtres ont
+leurs propres écrans, dans `packages/client/src/poche/` : `packages/client/src/lib/telephone.ts` choisit.
+
+## Vérifications
+
+Chaque envoi sur `mobile` lance `.github/workflows/verifier.yml` : règles, types, construction, puis une
+machine par ligne de `verifs/plan.txt`, qui joue au jeu dans un navigateur muet et garde ses captures.
 
 ## Mise en ligne
 
