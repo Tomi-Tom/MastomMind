@@ -17,6 +17,10 @@ describe('routage par fragment', () => {
     expect(parseRoute('#/table/ABCD')).toEqual({ name: 'home' });
   });
 
+  it('reconnaît la partie sur un seul téléphone', () => {
+    expect(parseRoute('#/local')).toEqual({ name: 'local' });
+  });
+
   it('construit un fragment et un lien partageables', () => {
     expect(tableHash('abcd')).toBe('#/t/ABCD');
     expect(invitationLink('abcd', 'https://mastommind.example')).toBe(

@@ -9,7 +9,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-export type Route = { name: 'home' } | { name: 'table'; code: string };
+export type Route = { name: 'home' } | { name: 'local' } | { name: 'table'; code: string };
 
 /**
  * Codes de table : quatre caractères.
@@ -22,7 +22,11 @@ const TABLE_HASH = /^#\/t\/([A-Za-z0-9]{4})$/;
 
 export const CODE_LENGTH = 4;
 
+/** À deux sur le même appareil : une adresse à elle, pour survivre à un rechargement. */
+const LOCAL_HASH = '#/local';
+
 export function parseRoute(hash: string): Route {
+  if (hash === LOCAL_HASH) return { name: 'local' };
   const match = TABLE_HASH.exec(hash);
   const code = match?.[1];
   if (code === undefined) return { name: 'home' };
@@ -44,6 +48,10 @@ export function goToTable(code: string): void {
 
 export function goHome(): void {
   location.hash = '#/';
+}
+
+export function goToLocal(): void {
+  location.hash = LOCAL_HASH;
 }
 
 function subscribe(onChange: () => void): () => void {

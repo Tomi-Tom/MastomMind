@@ -12,24 +12,24 @@
  * volet jusqu'à la fin de la manche.
  */
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type JSX } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type JSX } from 'react';
 
 import { opponentOf, type GameView, type RoomView } from '@mastommind/engine';
 
-import { colourLabel, colourOf, prefersReducedMotion } from '../anim/tokens.js';
+import { colourLabel, colourOf } from '../anim/tokens.js';
 import { Deadline } from '../components/Deadline.js';
 import { claimRound, guess, ready, resign, submitCode } from '../lib/actions.js';
 import { formatCountdown, useRemaining } from '../lib/clock.js';
 import { outcomeOf, taskOf } from '../lib/duel.js';
-import { qualite } from '../lib/qualite/index.js';
 import { useReclamation } from '../lib/reclamation.js';
 import { codeTireAuHasard, deadlineForSeat, nameAtSeat, useStore, visibleAttempts } from '../lib/store.js';
-import { Arrivees, MOMENT_MS } from './Arrivees.js';
+import { Arrivees } from './Arrivees.js';
 import { BilletReclamation } from './Billet.js';
 import { Carnet } from './Carnet.js';
 import { Fiche } from './Fiche.js';
 import { ECHELLE_LUI, mesures, PLATEAU_LUI, PLATEAU_MOI } from './geometrie.js';
 import { Plateau } from './Plateau.js';
+import { useMoment } from './useMoment.js';
 import { useSaisie } from './useSaisie.js';
 import { Wagon } from './Wagon.js';
 
@@ -66,47 +66,15 @@ export function TableTrain({ room, game }: { room: RoomView; game: GameView }): 
 
   /* ---------------- Le grand moment ---------------- */
 
-  const [moment, setMoment] = useState<{ cle: string; fini: boolean } | null>(null);
-  const [revoir, setRevoir] = useState(false);
-  const joue = useRef('');
-  const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cleManche = `${String(game.round)}`;
-  useEffect(
-    () => () => {
-      if (minuterie.current !== null) clearTimeout(minuterie.current);
-    },
-    [],
-  );
+  const { enCours: momentEnCours } = useMoment(beat, finished, game.round);
+  const [revoir, setRevoir] = useState(false);
 
+  // Nouvelle manche : « revoir la table » repart à zéro.
   useEffect(() => {
-    if (beat === null || !finished) return;
-    const type = beat.event.type;
-    if (type !== 'code-cracked' && type !== 'round-over' && type !== 'attempts-exhausted' && type !== 'match-over') return;
-    if (joue.current === cleManche) return;
-    joue.current = cleManche;
-    if (prefersReducedMotion() || qualite().etat().mouvement === 'reduit') {
-      setMoment({ cle: cleManche, fini: true });
-      return;
-    }
-    setMoment({ cle: cleManche, fini: false });
-    window.dispatchEvent(new CustomEvent('mastommind:moment', { detail: { round: game.round } }));
-    // La minuterie ne dépend pas des battements suivants : la fin de manche
-    // arrive pendant la scène, et elle ne doit pas l'interrompre.
-    if (minuterie.current !== null) clearTimeout(minuterie.current);
-    minuterie.current = setTimeout(() => setMoment({ cle: cleManche, fini: true }), MOMENT_MS);
-    // Le moment se déclenche sur le battement, pas sur chaque rendu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [beat?.id]);
-
-  // Nouvelle manche : la scène et « revoir la table » repartent à zéro.
-  useEffect(() => {
-    if (!finished) {
-      setMoment(null);
-      setRevoir(false);
-    }
+    if (!finished) setRevoir(false);
   }, [finished]);
 
-  const momentEnCours = moment !== null && !moment.fini;
   const tableau = showRoundOver && !momentEnCours;
   const surcouche = finished && (momentEnCours || (showRoundOver && !revoir));
 
