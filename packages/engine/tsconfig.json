@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": "src",
     "noEmit": true,
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals", "node"]
   },
   "include": ["src"]
 }
